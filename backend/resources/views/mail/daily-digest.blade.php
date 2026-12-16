@@ -22,7 +22,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px; margin:0 auto; background:#FFFFFF; border-radius:10px;">
 <tr><td style="padding:28px 24px 8px;">
     <p style="margin:0; font-size:18px; color:#5B5346;">Bom dia, Vó Jacinta!</p>
-    <h1 style="margin:4px 0 0; font-size:26px; color:#1F3A2E;">Kitnets hoje</h1>
+    <h1 style="margin:4px 0 0; font-size:26px; color:#1F3A2E;">Aluguéis hoje</h1>
     <p style="margin:4px 0 0; font-size:15px; color:#5B5346;">{{ ucfirst(\Carbon\Carbon::now()->locale('pt_BR')->isoFormat('dddd, D [de] MMMM [de] YYYY')) }}</p>
 </td></tr>
 
@@ -46,6 +46,19 @@
 </td></tr>
 
 <tr><td style="padding:0 24px 24px;">
+
+    {{-- Hoje: entradas e saídas, em destaque --}}
+    <div style="margin:20px 0 0; padding:16px 18px; border:2px solid #1F3A2E; border-radius:8px;">
+        <p style="margin:0 0 6px; font-size:20px; font-weight:bold; color:#1F3A2E;">Hoje</p>
+        @forelse ($checkInsToday as $b)
+            <p style="margin:6px 0; font-size:18px;"><strong>Entra</strong> no {{ $b['apartment'] }}: {{ $b['tenant_name'] }}{{ $b['airbnb'] ?? false ? ' (Airbnb)' : '' }}{{ ($b['check_out'] ?? null) ? ', até '.$b['check_out'] : '' }}</p>
+        @empty
+            <p style="margin:6px 0; font-size:18px;">Ninguém entra hoje.</p>
+        @endforelse
+        @foreach ($checkOutsToday ?? [] as $b)
+            <p style="margin:6px 0; font-size:18px;"><strong>Sai</strong> do {{ $b['apartment'] }}: {{ $b['tenant_name'] }}</p>
+        @endforeach
+    </div>
 
     {{-- Vagos --}}
     <h2 style="{{ $h2 }}">Vagos</h2>
@@ -96,12 +109,9 @@
         @endforeach
     @endif
 
-    {{-- Entradas --}}
-    @if (! empty($checkInsToday) || ! empty($upcomingCheckIns))
-        <h2 style="{{ $h2 }}">Entradas</h2>
-        @foreach ($checkInsToday as $b)
-            <p style="margin:4px 0;"><strong>Hoje</strong> — {{ $b['tenant_name'] }}, {{ $b['apartment'] }}</p>
-        @endforeach
+    {{-- Próximas entradas --}}
+    @if (! empty($upcomingCheckIns))
+        <h2 style="{{ $h2 }}">Entram nos próximos 7 dias</h2>
         @foreach ($upcomingCheckIns as $b)
             <p style="margin:4px 0;"><strong>{{ $b['check_in'] }}</strong> — {{ $b['tenant_name'] }}, {{ $b['apartment'] }}</p>
         @endforeach
@@ -133,7 +143,6 @@
     <p style="margin:32px 0 0; text-align:center;">
         <a href="{{ $panelUrl ?? 'https://jstomm.com/kitnets' }}" style="display:inline-block; background:#1F3A2E; color:#FFFFFF; text-decoration:none; font-size:18px; font-weight:bold; padding:14px 28px; border-radius:8px;">Abrir o painel</a>
     </p>
-    <p style="margin:12px 0 0; text-align:center; font-size:14px; color:#5B5346;">A planilha completa do mês vai anexada a este e-mail.</p>
 </td></tr>
 </table>
 </body>

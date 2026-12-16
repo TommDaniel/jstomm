@@ -117,7 +117,7 @@ class KitnetsPanelTest extends TestCase
         Payment::factory()->create(['booking_id' => $b->id, 'amount' => 900, 'paid_at' => '2026-12-05']);
 
         $res = $this->get('/api/kitnets/planilha?month=2026-12')->assertOk();
-        $this->assertStringContainsString('kitnets-2026-12.xlsx', $res->headers->get('content-disposition'));
+        $this->assertStringContainsString('relacao-2026-12.xlsx', $res->headers->get('content-disposition'));
 
         $path = tempnam(sys_get_temp_dir(), 'xlsx');
         file_put_contents($path, $res->streamedContent());
@@ -125,11 +125,20 @@ class KitnetsPanelTest extends TestCase
         @unlink($path);
 
         $this->assertSame(
-            ['Aluguéis 2026', 'Extras 2026', 'Situação hoje', 'Mês por imóvel', 'Resumo 12 meses', 'Locações', 'Recebimentos'],
+            ['Relação do mês', 'Situação hoje', 'Mês por imóvel', 'Resumo 12 meses', 'Locações', 'Recebimentos'],
             $book->getSheetNames()
         );
-        // Primeira aba no formato da planilha da Vó: total da linha soma só os meses.
-        $grid = $book->getSheetByName('Aluguéis 2026');
+        $rel = $book->getSheetByName('Relação do mês');
+        $this->assertSame('Ana', $rel->getCell('C4')->getValue());
+        $this->assertSame(900.0, (float) $rel->getCell('H4')->getValue());
+
+        // Planilha do ano no formato da Vó: total da linha soma só os meses.
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($path, $this->get('/api/kitnets/planilha-ano?year=2026')->assertOk()->streamedContent());
+        $year = IOFactory::load($path);
+        @unlink($path);
+        $this->assertSame(['Aluguéis 2026', 'Extras 2026'], $year->getSheetNames());
+        $grid = $year->getSheetByName('Aluguéis 2026');
         $this->assertSame('202', $grid->getCell('B4')->getValue());
         $this->assertSame('Ana', $grid->getCell('C4')->getValue());
         $this->assertSame(900.0, (float) $grid->getCell('Q4')->getValue());

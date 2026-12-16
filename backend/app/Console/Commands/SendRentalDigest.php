@@ -4,10 +4,9 @@ namespace App\Console\Commands;
 
 use App\Mail\DailyRentalDigest;
 use App\Models\Booking;
-use App\Models\User;
 use App\Services\Rentals\FinanceService;
 use App\Services\Rentals\OccupancyService;
-use App\Services\Rentals\SpreadsheetExporter;
+use App\Services\Rentals\ReportRecipient;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +17,7 @@ class SendRentalDigest extends Command
 
     protected $description = 'Envia o resumo diário de locações para o email configurado.';
 
-    public function handle(OccupancyService $occupancy, FinanceService $finance, SpreadsheetExporter $exporter): int
+    public function handle(OccupancyService $occupancy, FinanceService $finance): int
     {
         $to = config('services.rentals.digest_email') ?: env('RENTALS_DIGEST_EMAIL');
         if (! $to) {
@@ -30,17 +29,27 @@ class SendRentalDigest extends Command
         $today = Carbon::today();
         $nextWeek = Carbon::today()->addDays(7);
         $overdueThreshold = Carbon::today()->subDays(35);
+        $owner = ReportRecipient::owner();
+        $aptIds = $owner ? $owner->apartments()->pluck('id') : collect();
 
         $checkInsToday = Booking::with('apartment')
+            ->whereIn('apartment_id', $aptIds)
+            ->where('tenant_name', '!=', Booking::BLOCK_NAME)
             ->whereDate('check_in', $today)
             ->get()
             ->map(fn ($b) => [
                 'tenant_name' => $b->tenant_name,
                 'apartment' => $b->apartment->label(),
+                'check_out' => $b->check_out?->format('d/m'),
+                'airbnb' => $b->platform === 'airbnb',
+                'price' => $b->price_per_period,
+                'rental_type' => $b->rental_type,
             ])
             ->all();
 
         $checkOutsToday = Booking::with('apartment')
+            ->whereIn('apartment_id', $aptIds)
+            ->where('tenant_name', '!=', Booking::BLOCK_NAME)
             ->whereDate('check_out', $today)
             ->get()
             ->map(fn ($b) => [
@@ -50,6 +59,8 @@ class SendRentalDigest extends Command
             ->all();
 
         $upcomingCheckIns = Booking::with('apartment')
+            ->whereIn('apartment_id', $aptIds)
+            ->where('tenant_name', '!=', Booking::BLOCK_NAME)
             ->whereDate('check_in', '>', $today)
             ->whereDate('check_in', '<=', $nextWeek)
             ->orderBy('check_in')
@@ -64,6 +75,7 @@ class SendRentalDigest extends Command
         // Monthly bookings active today whose latest payment is older than 35 days
         // (or that have no payments at all).
         $overduePayments = Booking::with(['apartment', 'payments' => fn ($q) => $q->latest('paid_at')])
+            ->whereIn('apartment_id', $aptIds)
             ->where('rental_type', 'mensal')
             ->whereDate('check_in', '<=', $today)
             ->where(function ($q) use ($today) {
@@ -83,7 +95,6 @@ class SendRentalDigest extends Command
             ->values()
             ->all();
 
-        $owner = $this->owner();
         $kits = $owner ? $occupancy->snapshot($owner, $today) : collect();
         $ocupados = $kits->where('status', OccupancyService::OCUPADO)->values();
         $vagos = $kits->where('status', OccupancyService::VAGO)->values();
@@ -96,12 +107,6 @@ class SendRentalDigest extends Command
 
         $month = $owner ? $finance->month($owner, $today->copy()->startOfMonth()) : null;
 
-        $attachment = null;
-        if ($owner) {
-            $attachment = tempnam(sys_get_temp_dir(), 'kitnets').'.xlsx';
-            $exporter->save($exporter->build($owner, $today->copy()->startOfMonth()), $attachment);
-        }
-
         Mail::to($to)->send(new DailyRentalDigest([
             'checkInsToday' => $checkInsToday,
             'checkOutsToday' => $checkOutsToday,
@@ -113,24 +118,10 @@ class SendRentalDigest extends Command
             'leavingSoon' => $leavingSoon,
             'month' => $month,
             'panelUrl' => rtrim((string) config('app.url'), '/').'/kitnets',
-        ], $attachment));
-
-        if ($attachment) {
-            @unlink($attachment);
-        }
+        ]));
 
         $this->info("Digest enviado para {$to}.");
 
         return self::SUCCESS;
-    }
-
-    private function owner(): ?User
-    {
-        $email = config('services.alexa.owner_email');
-        if ($email) {
-            return User::where('email', $email)->first();
-        }
-
-        return User::whereHas('apartments')->orderBy('id')->first();
     }
 }

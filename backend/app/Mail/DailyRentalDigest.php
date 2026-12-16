@@ -33,9 +33,13 @@ class DailyRentalDigest extends Mailable
         $oc = count($this->data['ocupados'] ?? []);
         $va = count($this->data['vagos'] ?? []);
 
-        return new Envelope(
-            subject: "Aluguéis {$today}: {$oc} ocupados, {$va} vagos",
-        );
+        // Quem entra hoje vem primeiro no assunto: é o que ela precisa saber cedo.
+        $in = collect($this->data['checkInsToday'] ?? []);
+        $subject = $in->isNotEmpty()
+            ? 'Hoje '.($in->count() === 1 ? 'entra' : 'entram').': '.$in->pluck('apartment')->join(', ', ' e ')." — {$oc} ocupados, {$va} vagos"
+            : "Aluguéis {$today}: {$oc} ocupados, {$va} vagos";
+
+        return new Envelope(subject: $subject);
     }
 
     public function content(): Content

@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -41,7 +42,22 @@ class SpreadsheetExporter
     public function __construct(
         private OccupancyService $occupancy,
         private FinanceService $finance,
+        private MonthlyReport $report,
     ) {}
+
+    /** Planilha do ano no formato da Vó: aluguéis por mês e, à parte, os extras. */
+    public function buildYear(User $user, int $year): Spreadsheet
+    {
+        $book = new Spreadsheet;
+        $book->getProperties()->setCreator('jstomm.com')->setTitle("Aluguéis {$year}");
+        $book->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
+
+        $this->sheetYearGrid($book->getActiveSheet(), $user, $year, null);
+        $this->sheetYearGrid($book->createSheet(), $user, $year, Payment::EXTRAS);
+        $book->setActiveSheetIndex(0);
+
+        return $book;
+    }
 
     public function build(User $user, Carbon $month): Spreadsheet
     {
@@ -49,8 +65,7 @@ class SpreadsheetExporter
         $book->getProperties()->setCreator('jstomm.com')->setTitle('Controle de kitnets');
         $book->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
 
-        $this->sheetYearGrid($book->getActiveSheet(), $user, $month->year, null);
-        $this->sheetYearGrid($book->createSheet(), $user, $month->year, Payment::EXTRAS);
+        $this->sheetRelation($book->getActiveSheet(), $user, $month);
         $this->sheetToday($book->createSheet(), $user);
         $this->sheetMonthByKit($book->createSheet(), $user, $month);
         $this->sheetMonthlySummary($book->createSheet(), $user, $month);
@@ -103,8 +118,8 @@ class SpreadsheetExporter
         $row++;
         $s->setCellValue("A{$row}", 'Ocupados');
         $s->setCellValue("B{$row}", "=COUNTIF(B4:B{$last},\"Ocupado\")");
-        $s->setCellValue("A".($row + 1), 'Vagos');
-        $s->setCellValue("B".($row + 1), "=COUNTIF(B4:B{$last},\"Vago\")");
+        $s->setCellValue('A'.($row + 1), 'Vagos');
+        $s->setCellValue('B'.($row + 1), "=COUNTIF(B4:B{$last},\"Vago\")");
         $s->getStyle("A{$row}:A".($row + 1))->getFont()->setBold(true);
 
         $this->finish($s, "A3:H{$last}");
@@ -245,6 +260,48 @@ class SpreadsheetExporter
         $this->finish($s, "A3:F{$last}");
     }
 
+    /** Mesma relação do PDF: imóvel, inquilino no mês, contrato, dias, aluguel e extras. */
+    private function sheetRelation(Worksheet $s, User $user, Carbon $month): void
+    {
+        $r = $this->report->build($user, $month);
+        $s->setTitle('Relação do mês');
+        $this->title($s, 'Aluguéis — '.$r['month_name'], 9);
+        $this->header($s, 3, ['Imóvel', 'Nº', 'Inquilino no mês', 'Entrada', 'Saída', 'Contratado', 'Dias ocupados', 'Aluguel recebido', 'Extras']);
+
+        $row = 4;
+        foreach ($r['rows'] as $a) {
+            $last = $a['tenants'] ? end($a['tenants']) : null;
+            $who = collect($a['tenants'])->pluck('name')->join(' / ');
+            if ($a['airbnb_stays']) {
+                $who = trim($who.($who ? ' / ' : '').'Airbnb: '.$a['airbnb_stays'].' reserva(s)');
+            }
+            if ($who === '') {
+                $who = $a['received'] > 0 ? 'Diárias' : 'Vago';
+            }
+            $s->setCellValue("A{$row}", $a['property']);
+            $s->setCellValueExplicit("B{$row}", (string) ($a['code'] ?? ''), DataType::TYPE_STRING);
+            $s->setCellValue("C{$row}", $who.($a['unpaid'] ? ' (sem pagamento)' : ''));
+            $s->setCellValue("D{$row}", $this->date($last['check_in'] ?? null));
+            $s->setCellValue("E{$row}", $last ? ($last['check_out'] ? $this->date($last['check_out']) : 'sem data') : null);
+            $s->setCellValue("F{$row}", $a['contract']);
+            $s->setCellValue("G{$row}", $a['occupied_days']);
+            $s->setCellValue("H{$row}", $a['received_rent']);
+            $s->setCellValue("I{$row}", $a['received_extras']);
+            $row++;
+        }
+        $last = max($row - 1, 4);
+        $s->setCellValue("A{$row}", 'Total');
+        foreach (['H', 'I'] as $c) {
+            $s->setCellValue("{$c}{$row}", "=SUM({$c}4:{$c}{$last})");
+        }
+        $s->setCellValue('G'.($row + 1), 'Total que entrou');
+        $s->setCellValue('H'.($row + 1), "=H{$row}+I{$row}");
+        $this->totalRow($s, "A{$row}:I{$row}");
+        $s->getStyle('G'.($row + 1).':H'.($row + 1))->getFont()->setBold(true);
+        $this->formats($s, 4, $row + 1, dates: ['D', 'E'], money: ['F', 'H', 'I']);
+        $this->finish($s, "A3:I{$last}");
+    }
+
     /**
      * No formato da planilha da Vó: uma linha por imóvel, recebido em cada mês
      * e total da linha somando só os meses. Com $category = extras, só a parte
@@ -285,7 +342,7 @@ class SpreadsheetExporter
                 ->first();
 
             $s->setCellValue("A{$row}", $apt->property ?? 'Kitnets');
-            $s->setCellValueExplicit("B{$row}", (string) ($apt->code ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $s->setCellValueExplicit("B{$row}", (string) ($apt->code ?? ''), DataType::TYPE_STRING);
             $s->setCellValue("C{$row}", $b?->tenant_name ?? ($apt->airbnb_ical_url ? 'Airbnb / diárias' : null));
             $s->setCellValue("D{$row}", $this->date($b?->check_in));
             $s->setCellValue("E{$row}", $b && $b->rental_type === 'mensal' && $b->price_per_period !== null

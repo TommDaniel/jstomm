@@ -1,17 +1,16 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\TripController;
 use App\Http\Controllers\AlbumController;
-use App\Http\Controllers\PhotoController;
-use App\Http\Controllers\RadioController;
 use App\Http\Controllers\AlexaController;
 use App\Http\Controllers\ApartmentController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PhotoController;
+use App\Http\Controllers\RadioController;
 use App\Http\Controllers\RentalPanelController;
+use App\Http\Controllers\TripController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
@@ -58,6 +57,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/kitnets/hoje', [RentalPanelController::class, 'today']);
     Route::get('/kitnets/numeros', [RentalPanelController::class, 'finance']);
     Route::get('/kitnets/planilha', [RentalPanelController::class, 'export']);
+    Route::get('/kitnets/relatorio-pdf', [RentalPanelController::class, 'reportPdf']);
+    Route::get('/kitnets/planilha-ano', [RentalPanelController::class, 'yearSheet']);
     Route::post('/kitnets/{apartment}/alugar', [RentalPanelController::class, 'rent']);
     Route::post('/kitnets/{apartment}/vagar', [RentalPanelController::class, 'vacate']);
     Route::post('/kitnets/{apartment}/receber', [RentalPanelController::class, 'receive']);

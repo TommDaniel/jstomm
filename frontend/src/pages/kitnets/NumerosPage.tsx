@@ -5,30 +5,39 @@ import MonthlyChart from './MonthlyChart'
 
 const cls = (v: number) => (v < 0 ? 'num neg' : 'num')
 
+type Download = 'pdf' | 'excel' | 'ano'
+
+const DOWNLOADS: Record<Download, { path: string; params: (m: string) => object; file: (m: string) => string }> = {
+  pdf: { path: '/kitnets/relatorio-pdf', params: (month) => ({ month }), file: (m) => `alugueis-${m}.pdf` },
+  excel: { path: '/kitnets/planilha', params: (month) => ({ month }), file: (m) => `relacao-${m}.xlsx` },
+  ano: { path: '/kitnets/planilha-ano', params: (m) => ({ year: m.slice(0, 4) }), file: (m) => `alugueis-${m.slice(0, 4)}.xlsx` },
+}
+
 export default function NumerosPage() {
   const [month, setMonth] = useState(currentMonth())
   const { data, isLoading, isError } = useFinance(month)
-  const [downloading, setDownloading] = useState(false)
+  const [downloading, setDownloading] = useState<Download | null>(null)
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const isCurrent = month >= currentMonth()
 
-  async function download() {
-    setDownloading(true)
+  async function download(kind: Download) {
+    const d = DOWNLOADS[kind]
+    setDownloading(kind)
     setDownloadError(null)
     try {
-      const res = await api.get('/kitnets/planilha', { params: { month }, responseType: 'blob' })
+      const res = await api.get(d.path, { params: d.params(month), responseType: 'blob' })
       const url = URL.createObjectURL(res.data as Blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `kitnets-${month}.xlsx`
+      a.download = d.file(month)
       document.body.appendChild(a)
       a.click()
       a.remove()
       URL.revokeObjectURL(url)
     } catch (e) {
-      setDownloadError(apiError(e, 'Não foi possível gerar a planilha. Tente de novo.'))
+      setDownloadError(apiError(e, 'Não foi possível gerar o arquivo. Tente de novo.'))
     } finally {
-      setDownloading(false)
+      setDownloading(null)
     }
   }
 
@@ -84,9 +93,16 @@ export default function NumerosPage() {
             )}
           </div>
 
-          <div className="kn-actions">
-            <button type="button" className="kn-btn" onClick={download} disabled={downloading}>
-              {downloading ? 'Gerando planilha…' : 'Baixar planilha Excel'}
+          <h2 className="kn-h2">Baixar</h2>
+          <div className="kn-actions kn-downloads">
+            <button type="button" className="kn-btn" onClick={() => download('pdf')} disabled={!!downloading}>
+              {downloading === 'pdf' ? 'Gerando PDF…' : `Relação de ${monthName(month).split(' ')[0]} em PDF`}
+            </button>
+            <button type="button" className="kn-btn is-secondary" onClick={() => download('excel')} disabled={!!downloading}>
+              {downloading === 'excel' ? 'Gerando planilha…' : `Relação de ${monthName(month).split(' ')[0]} em Excel`}
+            </button>
+            <button type="button" className="kn-btn is-secondary" onClick={() => download('ano')} disabled={!!downloading}>
+              {downloading === 'ano' ? 'Gerando planilha…' : `Planilha de ${month.slice(0, 4)}, no seu formato`}
             </button>
             {downloadError && <p className="kn-error" role="alert">{downloadError}</p>}
           </div>

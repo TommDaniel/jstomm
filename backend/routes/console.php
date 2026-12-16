@@ -12,5 +12,13 @@ Schedule::command('rentals:digest')
     ->dailyAt('08:00')
     ->timezone('America/Sao_Paulo');
 
+Schedule::command('rentals:semanal')
+    ->weeklyOn(1, '08:00')
+    ->timezone('America/Sao_Paulo');
+
+Schedule::command('rentals:mensal')
+    ->monthlyOn(1, '08:00')
+    ->timezone('America/Sao_Paulo');
+
 Schedule::command('rentals:sync-airbnb')
     ->hourly();

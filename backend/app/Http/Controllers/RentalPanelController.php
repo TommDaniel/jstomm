@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Apartment;
 use App\Models\Booking;
 use App\Services\Rentals\FinanceService;
+use App\Services\Rentals\MonthlyReport;
+use App\Services\Rentals\MonthlyReportPdf;
 use App\Services\Rentals\OccupancyService;
 use App\Services\Rentals\QuickRentalService;
 use App\Services\Rentals\SpreadsheetExporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -55,11 +58,37 @@ class RentalPanelController extends Controller
     {
         $month = $this->monthParam($request);
         $book = $exporter->build($request->user(), $month);
-        $name = 'kitnets-'.$month->format('Y-m').'.xlsx';
+        $name = 'relacao-'.$month->format('Y-m').'.xlsx';
 
         return response()->streamDownload(function () use ($exporter, $book) {
             $exporter->save($book, 'php://output');
         }, $name, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /** PDF da relação do mês. */
+    public function reportPdf(Request $request, MonthlyReport $report, MonthlyReportPdf $pdf): Response
+    {
+        $month = $this->monthParam($request);
+        $content = $pdf->render($report->build($request->user(), $month));
+
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="alugueis-'.$month->format('Y-m').'.pdf"',
+        ]);
+    }
+
+    /** Planilha do ano no formato da Vó. */
+    public function yearSheet(Request $request, SpreadsheetExporter $exporter): StreamedResponse
+    {
+        $request->validate(['year' => 'nullable|integer|min:2015|max:2100']);
+        $year = $request->integer('year') ?: now()->year;
+        $book = $exporter->buildYear($request->user(), $year);
+
+        return response()->streamDownload(function () use ($exporter, $book) {
+            $exporter->save($book, 'php://output');
+        }, "alugueis-{$year}.xlsx", [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ]);
     }
