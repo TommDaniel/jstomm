@@ -7,9 +7,9 @@
           "summary": "Controle de kitnets da Vó Jacinta.",
           "description": "Consulta quais kitnets estão vagas ou ocupadas e lança aluguéis e pagamentos no painel jstomm.com.",
           "examplePhrases": [
-            "Alexa, abre o sistema",
-            "Alexa, pergunta pro sistema quais kits estão vagos",
-            "Alexa, fala pro sistema que aluguei o kit duzentos e dois até vinte de janeiro por novecentos reais"
+            "Alexa, abre o sistema kitnets",
+            "Alexa, pergunta pro sistema kitnets quais kits estão vagos",
+            "Alexa, fala pro sistema kitnets que aluguei o kit duzentos e dois até vinte de janeiro por novecentos reais"
           ],
           "keywords": [
             "kitnet",

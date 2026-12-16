@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Lógica da skill "sistema" (Alexa, pergunta pro sistema…). Recebe o JSON da Alexa e devolve a resposta.
+ * Lógica da skill "sistema kitnets" (Alexa, pergunta pro sistema kitnets…). Recebe o JSON da Alexa e devolve a resposta.
  *
  * Toda ação que grava algo passa por Dialog.ConfirmIntent: a Alexa repete o que
  * entendeu e só grava com "sim". Os textos são curtos e falam número de kit,
