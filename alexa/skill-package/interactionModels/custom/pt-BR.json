@@ -309,22 +309,28 @@
               "name": "kit",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.AlugarKitIntent.kit"
+              }
             },
             {
               "name": "dataFim",
               "type": "AMAZON.DATE",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.AlugarKitIntent.dataFim"
+              }
             },
             {
               "name": "valor",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.AlugarKitIntent.valor"
+              }
             },
             {
               "name": "nome",
@@ -345,8 +351,10 @@
               "name": "kit",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.VagarKitIntent.kit"
+              }
             }
           ]
         },
@@ -360,15 +368,19 @@
               "name": "kit",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.ReceberIntent.kit"
+              }
             },
             {
               "name": "valor",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.ReceberIntent.valor"
+              }
             }
           ]
         },
@@ -382,21 +394,98 @@
               "name": "origem",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.TrocarKitIntent.origem"
+              }
             },
             {
               "name": "destino",
               "type": "AMAZON.NUMBER",
               "confirmationRequired": false,
-              "elicitationRequired": false,
-              "prompts": {}
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.Slot.TrocarKitIntent.destino"
+              }
             }
           ]
         }
       ],
       "delegationStrategy": "SKILL_RESPONSE"
     },
-    "prompts": []
+    "prompts": [
+      {
+        "id": "Elicit.Slot.AlugarKitIntent.kit",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Qual o número do kit?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.AlugarKitIntent.dataFim",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Até que dia vai ficar?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.AlugarKitIntent.valor",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Qual o valor?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.VagarKitIntent.kit",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Qual o número do kit?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.ReceberIntent.kit",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Qual o número do kit?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.ReceberIntent.valor",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Qual o valor?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.TrocarKitIntent.origem",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "De qual kit?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.Slot.TrocarKitIntent.destino",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Para qual kit?"
+          }
+        ]
+      }
+    ]
   }
 }
