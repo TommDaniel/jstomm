@@ -125,14 +125,20 @@ class KitnetsPanelTest extends TestCase
         @unlink($path);
 
         $this->assertSame(
-            ['Situação hoje', 'Mês por kit', 'Resumo 12 meses', 'Locações', 'Recebimentos'],
+            ['Aluguéis 2026', 'Extras 2026', 'Situação hoje', 'Mês por imóvel', 'Resumo 12 meses', 'Locações', 'Recebimentos'],
             $book->getSheetNames()
         );
+        // Primeira aba no formato da planilha da Vó: total da linha soma só os meses.
+        $grid = $book->getSheetByName('Aluguéis 2026');
+        $this->assertSame('202', $grid->getCell('B4')->getValue());
+        $this->assertSame('Ana', $grid->getCell('C4')->getValue());
+        $this->assertSame(900.0, (float) $grid->getCell('Q4')->getValue());
+        $this->assertSame('=SUM(F4:Q4)', $grid->getCell('R4')->getValue());
         $today = $book->getSheetByName('Situação hoje');
         $this->assertSame('Kit 202', $today->getCell('A4')->getValue());
         $this->assertSame('Ocupado', $today->getCell('B4')->getValue());
-        $this->assertSame(900.0, (float) $book->getSheetByName('Recebimentos')->getCell('E4')->getValue());
-        $this->assertSame('=SUM(E4:E4)', $book->getSheetByName('Recebimentos')->getCell('E5')->getValue());
+        $this->assertSame(900.0, (float) $book->getSheetByName('Recebimentos')->getCell('F4')->getValue());
+        $this->assertSame('=SUM(F4:F4)', $book->getSheetByName('Recebimentos')->getCell('F5')->getValue());
     }
 
     public function test_rent_vacate_and_receive(): void
@@ -146,8 +152,12 @@ class KitnetsPanelTest extends TestCase
         $this->postJson("/api/kitnets/{$k->id}/alugar", ['check_in' => '2026-12-20', 'check_out' => '2026-12-30'])
             ->assertStatus(422);
 
-        $this->postJson("/api/kitnets/{$k->id}/receber", ['amount' => 950])->assertCreated()
-            ->assertJsonPath('period_label', 'Dezembro/2026');
+        $this->postJson("/api/kitnets/{$k->id}/receber", ['amount' => 950, 'extras' => 80])->assertCreated()
+            ->assertJsonPath('0.period_label', 'Dezembro/2026')
+            ->assertJsonPath('0.category', 'aluguel')
+            ->assertJsonPath('1.category', 'extras')
+            ->assertJsonPath('1.amount', '80.00');
+        $this->postJson("/api/kitnets/{$k->id}/receber", [])->assertStatus(422);
 
         Carbon::setTestNow('2026-12-20 09:00:00');
         $this->postJson("/api/kitnets/{$k->id}/vagar")->assertOk()->assertJsonPath('check_out', '2026-12-19T00:00:00.000000Z');

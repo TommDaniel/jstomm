@@ -1,6 +1,6 @@
 @php
     $brl = fn ($v) => ((float) $v < 0 ? '-' : '').'R$ '.number_format(abs((float) $v), 2, ',', '.');
-    $num = fn ($k) => $k['code'] ?? $k['label'];
+    $num = fn ($k) => ($k['property'] ?? 'Kitnets') === 'Kitnets' ? ($k['code'] ?? $k['label']) : $k['label'];
     $dm = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('d/m') : '—';
     $pct = fn ($v) => number_format((float) $v * 100, 0, ',', '.').'%';
     $ocupados = $ocupados ?? [];

@@ -12,7 +12,8 @@ use Illuminate\Support\Collection;
 /**
  * Números do mês, em dois regimes:
  *  - competência ("previsto"): valor contratado proporcional aos dias ocupados no mês;
- *  - caixa ("recebido"): pagamentos com data dentro do mês.
+ *  - caixa ("recebido"): pagamentos com data dentro do mês, separados em
+ *    aluguel e extras (limpeza, água…). A diferença compara aluguel x previsto.
  *
  * Valor diário por tipo de locação: mensal = valor / dias do mês, diária = valor,
  * semanal = valor / 7, anual = valor / 365. Reservas sem valor contam na ocupação
@@ -39,16 +40,16 @@ class FinanceService
         );
 
         $payments = Payment::query()
-            ->whereHas('booking.apartment', fn ($q) => $q->where('user_id', $user->id))
+            ->whereHas('apartment', fn ($q) => $q->where('user_id', $user->id))
             ->whereDate('paid_at', '>=', $start)
             ->whereDate('paid_at', '<=', $end)
-            ->with('booking:id,apartment_id')
-            ->get();
+            ->get(['apartment_id', 'amount', 'category']);
 
-        $receivedByApt = $payments->groupBy(fn (Payment $p) => $p->booking->apartment_id)
-            ->map(fn (Collection $ps) => round((float) $ps->sum('amount'), 2));
+        $sum = fn (Collection $ps) => round((float) $ps->sum('amount'), 2);
+        $receivedByApt = $payments->groupBy('apartment_id')->map($sum);
+        $extrasByApt = $payments->where('category', Payment::EXTRAS)->groupBy('apartment_id')->map($sum);
 
-        $rows = $apartments->map(function (Apartment $apt) use ($start, $end, $days, $receivedByApt) {
+        $rows = $apartments->map(function (Apartment $apt) use ($start, $end, $days, $receivedByApt, $extrasByApt) {
             $occupiedDays = 0;
             $blockedDays = 0;
             $expected = 0.0;
@@ -78,9 +79,11 @@ class FinanceService
             $blockedDays = min($blockedDays, $days - $occupiedDays);
             $expected = round($expected, 2);
             $received = $receivedByApt->get($apt->id, 0.0);
+            $extras = $extrasByApt->get($apt->id, 0.0);
 
             return [
                 'id' => $apt->id,
+                'property' => $apt->property ?? Apartment::KITNETS,
                 'code' => $apt->code,
                 'label' => $apt->label(),
                 'occupied_days' => $occupiedDays,
@@ -88,7 +91,10 @@ class FinanceService
                 'occupancy_rate' => round($occupiedDays / $days, 4),
                 'expected' => $expected,
                 'received' => $received,
-                'balance' => round($received - $expected, 2),
+                'received_rent' => round($received - $extras, 2),
+                'received_extras' => $extras,
+                // Diferença compara só o aluguel com o previsto; extras ficam à parte.
+                'balance' => round($received - $extras - $expected, 2),
                 'bookings_without_value' => $withoutValue,
             ];
         })->values();
@@ -103,7 +109,9 @@ class FinanceService
                 'units' => $rows->count(),
                 'expected' => round($rows->sum('expected'), 2),
                 'received' => round($rows->sum('received'), 2),
-                'balance' => round($rows->sum('received') - $rows->sum('expected'), 2),
+                'received_rent' => round($rows->sum('received_rent'), 2),
+                'received_extras' => round($rows->sum('received_extras'), 2),
+                'balance' => round($rows->sum('received_rent') - $rows->sum('expected'), 2),
                 'occupied_days' => $occupied,
                 'available_days' => $units * $days,
                 'occupancy_rate' => round($occupied / ($units * $days), 4),

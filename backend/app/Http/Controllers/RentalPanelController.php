@@ -109,19 +109,21 @@ class RentalPanelController extends Controller
         $this->authorize('update', $apartment);
 
         $v = $request->validate([
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'nullable|numeric|min:0',
+            'extras' => 'nullable|numeric|min:0',
             'paid_at' => 'nullable|date',
             'period_label' => 'nullable|string|max:255',
         ]);
 
-        $payment = $this->quick->registerPayment(
+        $payments = $this->quick->registerPayment(
             $apartment,
-            (float) $v['amount'],
+            (float) ($v['amount'] ?? 0),
             isset($v['paid_at']) ? Carbon::parse($v['paid_at']) : null,
             $v['period_label'] ?? null,
+            (float) ($v['extras'] ?? 0),
         );
 
-        return response()->json($payment, 201);
+        return response()->json($payments, 201);
     }
 
     public function freeKits(Booking $booking): JsonResponse

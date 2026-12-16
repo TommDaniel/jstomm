@@ -86,6 +86,17 @@ class AlexaSkillTest extends TestCase
         $this->assertSame('Um kit ocupado: o 202 até 20 de janeiro de 2027.', $this->speech($ocupados));
     }
 
+    public function test_other_properties_stay_out_of_kit_lists(): void
+    {
+        $this->kit('101');
+        Apartment::factory()->create(['user_id' => $this->owner->id, 'name' => 'apto', 'property' => 'Andradas 853', 'code' => '102']);
+
+        $this->postJson('/api/alexa', $this->intent('KitsVagosIntent'))
+            ->assertJsonPath('response.outputSpeech.text', 'Só um kit está vago: o 101.');
+        $this->postJson('/api/alexa', $this->intent('ResumoIntent'))
+            ->assertJsonPath('response.outputSpeech.text', 'Nas kitnets, hoje são 0 ocupados e 1 vagos. Nos outros imóveis, está vago: Andradas 853 102.');
+    }
+
     public function test_rent_asks_confirmation_then_saves(): void
     {
         $k = $this->kit('202');

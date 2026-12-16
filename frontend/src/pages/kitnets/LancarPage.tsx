@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import {
   apiError,
   kitNumber,
+  groupUnits,
   parseDay,
   parseMoney,
   rentalSentence,
@@ -96,23 +97,28 @@ export default function LancarPage() {
         }}
       >
         <fieldset className="kn-field" style={{ border: 0, padding: 0, margin: '18px 0 0' }}>
-          <legend className="kn-label">Qual kit?</legend>
-          <div className="kn-choice">
-            {kits.map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                aria-pressed={k.id === kitId}
-                className={k.status === 'ocupado' ? 'is-ocupado' : undefined}
-                onClick={() => chooseKit(k)}
-              >
-                {kitNumber(k)}
-              </button>
-            ))}
-          </div>
+          <legend className="kn-label">Qual imóvel?</legend>
+          {groupUnits(kits).map(([group, list]) => (
+            <div key={group} className="kn-choice-group">
+              <span className="kn-choice-title">{group}</span>
+              <div className="kn-choice">
+                {list.map((k) => (
+                  <button
+                    key={k.id}
+                    type="button"
+                    aria-pressed={k.id === kitId}
+                    className={k.status === 'ocupado' ? 'is-ocupado' : undefined}
+                    onClick={() => chooseKit(k)}
+                  >
+                    {kitNumber(k)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
           {kit?.status === 'ocupado' && (
             <span className="kn-hint">
-              Este kit está ocupado {kit.until ? `até ${shortDate(kit.until)}` : 'sem data de saída'}. Se a pessoa já
+              Está ocupado {kit.until ? `até ${shortDate(kit.until)}` : 'sem data de saída'}. Se a pessoa já
               saiu, marque como vago antes, na tela do kit.
             </span>
           )}

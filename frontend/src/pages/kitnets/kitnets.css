@@ -151,6 +151,23 @@
   line-height: 1;
 }
 
+.kn-door-number.is-long {
+  font-size: 1.15rem;
+  line-height: 1.15;
+}
+
+.kn-choice-group + .kn-choice-group {
+  margin-top: 14px;
+}
+
+.kn-choice-title {
+  display: block;
+  margin: 10px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
 .kn-door-foot {
   display: flex;
   flex-direction: column;
@@ -464,6 +481,19 @@
   font-weight: 700;
   font-size: 24px;
   white-space: nowrap;
+}
+
+.kn-headline td.num.is-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  padding-left: 12px;
+}
+
+.kn-ledger tr.kn-group td {
+  font-weight: 700;
+  padding-top: 14px;
+  background: var(--paper);
 }
 
 .kn-headline tr.is-total td {

@@ -80,7 +80,7 @@ class KitnetsSkill
     /** @return array<string, mixed> */
     private function listVacant(User $owner): array
     {
-        $vagos = $this->snapshot($owner)->where('status', OccupancyService::VAGO);
+        $vagos = $this->kits($owner)->where('status', OccupancyService::VAGO);
         if ($vagos->isEmpty()) {
             return $this->tell('Nenhum kit vago hoje. Todos estão ocupados.');
         }
@@ -94,7 +94,7 @@ class KitnetsSkill
     /** @return array<string, mixed> */
     private function listOccupied(User $owner): array
     {
-        $ocupados = $this->snapshot($owner)->where('status', OccupancyService::OCUPADO);
+        $ocupados = $this->kits($owner)->where('status', OccupancyService::OCUPADO);
         if ($ocupados->isEmpty()) {
             return $this->tell('Nenhum kit ocupado hoje.');
         }
@@ -113,21 +113,39 @@ class KitnetsSkill
     /** @return array<string, mixed> */
     private function summary(User $owner): array
     {
-        $kits = $this->snapshot($owner);
+        $all = $this->snapshot($owner);
+        $kits = $this->kits($owner);
         $oc = $kits->where('status', OccupancyService::OCUPADO)->count();
         $va = $kits->where('status', OccupancyService::VAGO)->count();
+        $outros = $all->where('property', '!=', Apartment::KITNETS);
         $semana = Carbon::today()->addDays(7);
         $saindo = $kits->filter(fn ($k) => $k['status'] === OccupancyService::OCUPADO
             && $k['until'] && Carbon::parse($k['until'])->lte($semana));
 
-        $fala = "Hoje são {$oc} ocupados e {$va} vagos.";
+        $fala = $outros->isEmpty()
+            ? "Hoje são {$oc} ocupados e {$va} vagos."
+            : "Nas kitnets, hoje são {$oc} ocupados e {$va} vagos.";
         if ($saindo->isNotEmpty()) {
             $fala .= ' Saem nos próximos 7 dias: '.$this->joinList($saindo->map(
                 fn ($k) => 'o '.($k['code'] ?? $k['name']).' em '.$this->spokenDate(Carbon::parse($k['until']))
             )->all()).'.';
         }
 
+        if ($outros->isNotEmpty()) {
+            $ov = $outros->where('status', OccupancyService::VAGO);
+            $fala .= $ov->isEmpty()
+                ? ' Os outros imóveis estão todos ocupados.'
+                : ' Nos outros imóveis, '.($ov->count() === 1 ? 'está vago: ' : 'estão vagos: ')
+                    .$this->joinList($ov->map(fn ($k) => $k['label'])->all()).'.';
+        }
+
         return $this->tell($fala);
+    }
+
+    /** Só o prédio das kitnets: é o que a Vó chama de "kit". */
+    private function kits(User $owner): Collection
+    {
+        return $this->snapshot($owner)->where('property', Apartment::KITNETS)->values();
     }
 
     /**
@@ -283,7 +301,7 @@ class KitnetsSkill
         }
 
         try {
-            $this->quick->registerPayment($apt, $value);
+            $this->quick->registerPayment($apt, $value, source: 'alexa');
         } catch (ValidationException $e) {
             return $this->tell(collect($e->errors())->flatten()->first() ?? 'Não consegui salvar.');
         }

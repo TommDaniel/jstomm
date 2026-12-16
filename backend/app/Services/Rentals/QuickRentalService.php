@@ -94,28 +94,51 @@ class QuickRentalService
         return $current;
     }
 
-    public function registerPayment(Apartment $apartment, float $amount, ?Carbon $paidAt = null, ?string $label = null): Payment
-    {
+    /**
+     * Registra um recebimento no imóvel. Liga à locação do dia quando houver,
+     * mas não exige (Airbnb e diárias entram como valor do mês). $extras é a
+     * parte de limpeza, água etc., gravada separada do aluguel.
+     *
+     * @return Payment[] um ou dois lançamentos (aluguel e extras)
+     */
+    public function registerPayment(
+        Apartment $apartment,
+        float $amount,
+        ?Carbon $paidAt = null,
+        ?string $label = null,
+        float $extras = 0.0,
+        string $source = 'painel',
+    ): array {
         $paidAt = ($paidAt ?? Carbon::today())->copy()->startOfDay();
+        if ($amount <= 0 && $extras <= 0) {
+            throw ValidationException::withMessages(['amount' => 'Informe um valor.']);
+        }
+
         $bookings = $apartment->bookings()
             ->where('tenant_name', '!=', Booking::BLOCK_NAME)
             ->orderByDesc('check_in')
             ->get();
-
         $booking = $bookings->first(fn (Booking $b) => $this->occupancy->covers($b, $paidAt))
-            ?? $bookings->first(fn (Booking $b) => $b->check_in->lte($paidAt));
+            ?? $bookings->first(fn (Booking $b) => $b->check_in->lte($paidAt) && $b->check_out?->gte($paidAt->copy()->subDays(45)));
 
-        if (! $booking) {
-            throw ValidationException::withMessages([
-                'amount' => "{$apartment->label()} não tem locação para receber esse valor.",
-            ]);
+        $base = [
+            'apartment_id' => $apartment->id,
+            'booking_id' => $booking?->id,
+            'paid_at' => $paidAt->toDateString(),
+            'reference_month' => $paidAt->copy()->startOfMonth()->toDateString(),
+            'period_label' => $label ?? ucfirst($paidAt->locale('pt_BR')->isoFormat('MMMM/YYYY')),
+            'source' => $source,
+        ];
+
+        $out = [];
+        if ($amount > 0) {
+            $out[] = Payment::create($base + ['amount' => round($amount, 2), 'category' => Payment::ALUGUEL]);
+        }
+        if ($extras > 0) {
+            $out[] = Payment::create($base + ['amount' => round($extras, 2), 'category' => Payment::EXTRAS]);
         }
 
-        return $booking->payments()->create([
-            'amount' => round($amount, 2),
-            'paid_at' => $paidAt->toDateString(),
-            'period_label' => $label ?? ucfirst($paidAt->locale('pt_BR')->isoFormat('MMMM/YYYY')),
-        ]);
+        return $out;
     }
 
     /**

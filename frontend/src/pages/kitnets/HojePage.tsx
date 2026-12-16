@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useToday, shortDate, doorDate, kitNumber, parseDay, groupByFloor, capitalize, type Kit } from '@/lib/kitnets'
+import { useToday, shortDate, doorDate, kitNumber, parseDay, groupUnits, unitTitle, capitalize, type Kit } from '@/lib/kitnets'
 
 
 
@@ -51,11 +51,11 @@ export default function HojePage() {
 
           {data.kits.length === 0 ? (
             <div className="kn-sheet" style={{ marginTop: 20 }}>
-              <p>Nenhum kit cadastrado ainda.</p>
+              <p>Nenhum imóvel cadastrado ainda.</p>
             </div>
           ) : (
             <div className="kn-board">
-              {groupByFloor(data.kits).map(([floor, kits]) => (
+              {groupUnits(data.kits).map(([floor, kits]) => (
                 <section key={floor} aria-label={floor}>
                   <h2 className="kn-floor-label">{floor}</h2>
                   <div className="kn-floor">
@@ -64,9 +64,9 @@ export default function HojePage() {
                         key={k.id}
                         to={`/kitnets/kit/${k.id}`}
                         className={`kn-door is-${k.status}`}
-                        aria-label={`Kit ${kitNumber(k)}: ${STATE_WORD[k.status]} ${doorDetail(k, shortDate)}`}
+                        aria-label={`${unitTitle(k)}: ${STATE_WORD[k.status]} ${doorDetail(k, shortDate)}`}
                       >
-                        <span className="kn-door-number">{kitNumber(k)}</span>
+                        <span className={`kn-door-number${kitNumber(k).length > 4 ? ' is-long' : ''}`}>{kitNumber(k)}</span>
                         <span className="kn-door-foot">
                           <span className="kn-door-state">{STATE_WORD[k.status]}</span>
                           <span className="kn-door-detail">{doorDetail(k)}</span>

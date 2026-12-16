@@ -9,6 +9,6 @@ class PaymentPolicy
 {
     public function delete(User $user, Payment $payment): bool
     {
-        return $user->id === $payment->booking->apartment->user_id;
+        return $user->id === $payment->apartment?->user_id;
     }
 }

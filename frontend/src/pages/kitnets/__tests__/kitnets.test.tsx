@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import HojePage from '../HojePage'
 import LancarPage from '../LancarPage'
 import KitPage from '../KitPage'
-import { groupByFloor, niceMax, parseMoney, rentalSentence, type Kit } from '@/lib/kitnets'
+import { groupUnits, unitTitle, niceMax, parseMoney, rentalSentence, type Kit } from '@/lib/kitnets'
 
 vi.mock('@/lib/api', () => ({
   api: { get: vi.fn(), post: vi.fn() },
@@ -17,6 +17,7 @@ const mockedApi = api as unknown as { get: ReturnType<typeof vi.fn>; post: Retur
 function kit(code: string, status: Kit['status'], extra: Partial<Kit> = {}): Kit {
   return {
     id: Number(code),
+    property: 'Kitnets',
     code,
     name: 'kitnet',
     label: `Kit ${code}`,
@@ -70,8 +71,19 @@ describe('regras do painel', () => {
   })
 
   it('ordena os andares de cima para baixo', () => {
-    const groups = groupByFloor([kit('101', 'vago'), kit('303', 'vago'), kit('201', 'vago'), { ...kit('999', 'vago'), code: null, floor: null }])
-    expect(groups.map(([name]) => name)).toEqual(['3º andar', '2º andar', '1º andar', 'Outros'])
+    const groups = groupUnits([
+      kit('101', 'vago'),
+      { ...kit('102', 'vago'), property: 'Andradas 853', floor: null },
+      kit('303', 'vago'),
+      kit('201', 'vago'),
+      { ...kit('116', 'vago'), property: 'Tamandaré', floor: null },
+    ])
+    expect(groups.map(([name]) => name)).toEqual(['3º andar', '2º andar', '1º andar', 'Andradas 853', 'Tamandaré'])
+  })
+
+  it('dá nome aos imóveis fora do prédio dos kits', () => {
+    expect(unitTitle(kit('202', 'vago'))).toBe('Kit 202')
+    expect(unitTitle({ ...kit('102', 'vago'), property: 'Andradas 853' })).toBe('Andradas 853 · 102')
   })
 
   it('monta a frase de confirmação', () => {

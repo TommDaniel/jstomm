@@ -17,6 +17,8 @@ export interface KitBooking {
 
 export interface Kit {
   id: number
+  /** Endereço/prédio: "Kitnets" é o prédio dos kits; os outros têm nome próprio. */
+  property: string
   code: string | null
   name: string
   label: string
@@ -40,6 +42,8 @@ export interface FinanceTotals {
   units: number
   expected: number
   received: number
+  received_rent: number
+  received_extras: number
   balance: number
   occupied_days: number
   available_days: number
@@ -49,6 +53,7 @@ export interface FinanceTotals {
 
 export interface FinanceRow {
   id: number
+  property: string
   code: string | null
   label: string
   occupied_days: number
@@ -56,6 +61,8 @@ export interface FinanceRow {
   occupancy_rate: number
   expected: number
   received: number
+  received_rent: number
+  received_extras: number
   balance: number
   bookings_without_value: number
 }
@@ -159,28 +166,52 @@ export function apiError(err: unknown, fallback = 'Não foi possível salvar. Co
   return first ?? data?.message ?? fallback
 }
 
+export const KITNETS = 'Kitnets'
+
 /** Como a Vó chama o kit: "202" quando há número. */
 export const kitNumber = (k: Pick<Kit, 'code' | 'name'>) => k.code ?? k.name
+
+const isKitnet = (k: { property?: string }) => (k.property ?? KITNETS) === KITNETS
+
+/** Nome completo: "Kit 202" no prédio das kitnets, "Andradas 853 · 102" nos outros. */
+export function unitTitle(k: { property?: string; code: string | null; name?: string; label?: string }): string {
+  if (!k.code) return k.label ?? k.name ?? ''
+  return isKitnet(k) ? `Kit ${k.code}` : `${k.property} · ${k.code}`
+}
+
+/** Curto para tabelas: "202" nas kitnets, "Andradas 853 · 102" nos outros. */
+export const unitShort = (k: { property?: string; code: string | null; label?: string; name?: string }) =>
+  isKitnet(k) ? (k.code ?? k.label ?? k.name ?? '') : unitTitle(k)
 
 // ── regras de tela (testadas) ─────────────────────────────────────────
 
 export type ValueKind = 'mensal' | 'total'
 
 function floorName(floor: number | null): string {
-  if (floor == null) return 'Outros'
+  if (floor == null) return 'Kitnets'
   return `${floor}º andar`
 }
 
-/** Agrupa por andar, do mais alto para o térreo, como se olha um prédio. */
-export function groupByFloor(kits: Kit[]): [string, Kit[]][] {
-  const groups = new Map<number, Kit[]>()
+/**
+ * Kitnets por andar, do mais alto para o térreo (como se olha o prédio), e
+ * depois cada um dos outros imóveis com o nome do endereço.
+ */
+export function groupUnits(kits: Kit[]): [string, Kit[]][] {
+  const floors = new Map<number, Kit[]>()
+  const others = new Map<string, Kit[]>()
   for (const k of kits) {
-    const key = k.floor ?? -1
-    groups.set(key, [...(groups.get(key) ?? []), k])
+    if (isKitnet(k)) {
+      const key = k.floor ?? -1
+      floors.set(key, [...(floors.get(key) ?? []), k])
+    } else {
+      others.set(k.property, [...(others.get(k.property) ?? []), k])
+    }
   }
-  return [...groups.entries()]
+  const kitGroups = [...floors.entries()]
     .sort(([a], [b]) => (a === -1 ? 1 : b === -1 ? -1 : b - a))
-    .map(([floor, list]) => [floorName(floor === -1 ? null : floor), list])
+    .map(([floor, list]) => [floorName(floor === -1 ? null : floor), list] as [string, Kit[]])
+  const otherGroups = [...others.entries()].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))
+  return [...kitGroups, ...otherGroups]
 }
 
 /** "1.234,56" ou "1234.56" ou "900" → 1234.56 */
@@ -196,7 +227,7 @@ export function rentalSentence(kit: Kit | undefined, checkIn: string, checkOut: 
   if (!kit || !checkIn) return null
   const periodo = checkOut ? `de ${shortDate(checkIn)} até ${shortDate(checkOut)}` : `a partir de ${shortDate(checkIn)}, sem data de saída`
   const valor = value != null ? `, por ${money(value)} ${kind === 'mensal' ? 'por mês' : 'no total'}` : ', sem valor'
-  return `Kit ${kitNumber(kit)} alugado ${periodo}${valor}.`
+  return `${unitTitle(kit)} alugado ${periodo}${valor}.`
 }
 
 export function niceMax(v: number): number {

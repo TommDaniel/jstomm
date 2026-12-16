@@ -17,6 +17,7 @@ class PaymentFactory extends Factory
             'amount' => fake()->numberBetween(500, 3000),
             'paid_at' => fake()->dateTimeBetween('-60 days', 'now'),
             'period_label' => null,
+            'category' => 'aluguel',
         ];
     }
 }

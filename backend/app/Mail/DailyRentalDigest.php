@@ -34,7 +34,7 @@ class DailyRentalDigest extends Mailable
         $va = count($this->data['vagos'] ?? []);
 
         return new Envelope(
-            subject: "Kitnets {$today}: {$oc} ocupados, {$va} vagos",
+            subject: "Aluguéis {$today}: {$oc} ocupados, {$va} vagos",
         );
     }
 

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Booking } from '@/types/rental'
-import { apiError, kitNumber, longDate, money, parseMoney, shortDate, toIsoDay, useToday } from '@/lib/kitnets'
+import { apiError, kitNumber, longDate, money, parseMoney, shortDate, toIsoDay, unitTitle, useToday } from '@/lib/kitnets'
 
 import TrocarKit from './TrocarKit'
 
@@ -24,6 +24,8 @@ export default function KitPage() {
 
   const [paying, setPaying] = useState(false)
   const [amountText, setAmountText] = useState('')
+  const [extrasText, setExtrasText] = useState('')
+  const payTotal = (parseMoney(amountText) ?? 0) + (parseMoney(extrasText) ?? 0)
   const [paidAt, setPaidAt] = useState(toIsoDay(new Date()))
   const [confirmVacate, setConfirmVacate] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
@@ -31,11 +33,17 @@ export default function KitPage() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['kitnets'] })
 
   const pay = useMutation({
-    mutationFn: () => api.post(`/kitnets/${id}/receber`, { amount: parseMoney(amountText), paid_at: paidAt }),
+    mutationFn: () =>
+      api.post(`/kitnets/${id}/receber`, { amount: parseMoney(amountText) ?? 0, extras: parseMoney(extrasText) ?? 0, paid_at: paidAt }),
     onSuccess: () => {
-      setMessage(`Recebimento de ${money(parseMoney(amountText))} registrado em ${shortDate(paidAt)}.`)
+      const extras = parseMoney(extrasText)
+      setMessage(
+        `Recebimento de ${money(payTotal)} registrado em ${shortDate(paidAt)}` +
+          (extras ? ` (${money(parseMoney(amountText) ?? 0)} de aluguel e ${money(extras)} de extras).` : '.'),
+      )
       setPaying(false)
       setAmountText('')
+      setExtrasText('')
       refresh()
     },
   })
@@ -43,7 +51,7 @@ export default function KitPage() {
   const vacate = useMutation({
     mutationFn: () => api.post(`/kitnets/${id}/vagar`),
     onSuccess: () => {
-      setMessage(`Kit ${kit ? kitNumber(kit) : ''} marcado como vago.`)
+      setMessage(`${kit ? unitTitle(kit) : 'Imóvel'} marcado como vago.`)
       setConfirmVacate(false)
       refresh()
     },
@@ -73,7 +81,7 @@ export default function KitPage() {
   return (
     <main className="kn-main">
       <Link to="/kitnets" className="kn-muted kn-small">‹ Todos os kits</Link>
-      <h1 className="kn-h1" style={{ marginTop: 8 }}>Kit {kitNumber(kit)}</h1>
+      <h1 className="kn-h1" style={{ marginTop: 8 }}>{unitTitle(kit)}</h1>
       <p
         style={{ fontSize: 24, fontWeight: 700, margin: '4px 0 0', color: kit.status === 'vago' ? 'var(--vago)' : 'var(--ink)' }}
       >
@@ -86,7 +94,7 @@ export default function KitPage() {
         <div className="kn-sheet" style={{ marginTop: 18 }}>
           <table className="kn-headline">
             <tbody>
-              <tr><td>Inquilino</td><td className="num">{b.tenant_name}</td></tr>
+              <tr><td>Inquilino</td><td className="num is-text">{b.tenant_name}</td></tr>
               <tr><td>Entrada</td><td className="num">{shortDate(b.check_in)}</td></tr>
               <tr><td>Saída</td><td className="num">{b.check_out ? shortDate(b.check_out) : 'sem data'}</td></tr>
               <tr>
@@ -139,21 +147,26 @@ export default function KitPage() {
             className="kn-sheet"
             onSubmit={(e) => {
               e.preventDefault()
-              if (parseMoney(amountText)) pay.mutate()
+              if (payTotal > 0) pay.mutate()
             }}
           >
             <label className="kn-field" style={{ marginTop: 0 }}>
-              <span className="kn-label">Valor recebido (R$)</span>
+              <span className="kn-label">Aluguel recebido (R$)</span>
               <input className="kn-input" inputMode="decimal" value={amountText} onChange={(e) => setAmountText(e.target.value)} autoFocus />
             </label>
+            <div className="kn-field">
+              <label className="kn-label" htmlFor="kn-extras">Extras (R$)</label>
+              <input id="kn-extras" className="kn-input" inputMode="decimal" value={extrasText} onChange={(e) => setExtrasText(e.target.value)} aria-describedby="kn-extras-hint" />
+              <span id="kn-extras-hint" className="kn-hint">Limpeza, água, luz… Pode deixar em branco.</span>
+            </div>
             <label className="kn-field">
               <span className="kn-label">Data do pagamento</span>
               <input className="kn-input" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />
             </label>
             {pay.isError && <p className="kn-error" role="alert">{apiError(pay.error)}</p>}
             <div className="kn-actions">
-              <button type="submit" className="kn-btn" disabled={!parseMoney(amountText) || pay.isPending}>
-                {pay.isPending ? 'Salvando…' : 'Salvar pagamento'}
+              <button type="submit" className="kn-btn" disabled={payTotal <= 0 || pay.isPending}>
+                {pay.isPending ? 'Salvando…' : payTotal > 0 ? `Salvar ${money(payTotal)}` : 'Salvar pagamento'}
               </button>
               <button type="button" className="kn-btn is-secondary" onClick={() => setPaying(false)}>Cancelar</button>
             </div>
@@ -187,7 +200,7 @@ export default function KitPage() {
         {confirmVacate && (
           <div className="kn-sheet">
             <p style={{ marginTop: 0, fontSize: 21 }}>
-              Marcar o kit {kitNumber(kit)} como vago a partir de hoje? O último dia ocupado fica sendo ontem.
+              Marcar {unitTitle(kit)} como vago a partir de hoje? O último dia ocupado fica sendo ontem.
             </p>
             {vacate.isError && <p className="kn-error" role="alert">{apiError(vacate.error)}</p>}
             <div className="kn-actions">

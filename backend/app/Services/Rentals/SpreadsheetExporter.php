@@ -49,7 +49,9 @@ class SpreadsheetExporter
         $book->getProperties()->setCreator('jstomm.com')->setTitle('Controle de kitnets');
         $book->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
 
-        $this->sheetToday($book->getActiveSheet(), $user);
+        $this->sheetYearGrid($book->getActiveSheet(), $user, $month->year, null);
+        $this->sheetYearGrid($book->createSheet(), $user, $month->year, Payment::EXTRAS);
+        $this->sheetToday($book->createSheet(), $user);
         $this->sheetMonthByKit($book->createSheet(), $user, $month);
         $this->sheetMonthlySummary($book->createSheet(), $user, $month);
         $this->sheetBookings($book->createSheet(), $user, $month);
@@ -71,7 +73,7 @@ class SpreadsheetExporter
         $s->setTitle('Situação hoje');
         $this->title($s, 'Situação dos kits em '.$today->format('d/m/Y'), 8);
 
-        $this->header($s, 3, ['Kit', 'Situação', 'Inquilino', 'Entrada', 'Saída', 'Valor', 'Vago desde', 'Próxima entrada']);
+        $this->header($s, 3, ['Imóvel', 'Situação', 'Inquilino', 'Entrada', 'Saída', 'Valor', 'Vago desde', 'Próxima entrada']);
         $row = 4;
         foreach ($this->occupancy->snapshot($user, $today) as $k) {
             $b = $k['booking'];
@@ -111,32 +113,33 @@ class SpreadsheetExporter
     private function sheetMonthByKit(Worksheet $s, User $user, Carbon $month): void
     {
         $data = $this->finance->month($user, $month);
-        $s->setTitle('Mês por kit');
-        $this->title($s, 'Resultado de '.$this->monthName($month).' por kit', 7);
-        $s->setCellValue('A2', 'Previsto = valor contratado proporcional aos dias ocupados (competência). Recebido = pagamentos lançados no mês (caixa).');
-        $s->mergeCells('A2:G2');
+        $s->setTitle('Mês por imóvel');
+        $this->title($s, 'Resultado de '.$this->monthName($month).' por imóvel', 7);
+        $s->setCellValue('A2', 'Previsto = valor contratado proporcional aos dias ocupados (competência). Recebido = aluguel lançado no mês (caixa); extras à parte.');
+        $s->mergeCells('A2:H2');
         $s->getStyle('A2')->getFont()->setItalic(true)->setSize(9);
 
-        $this->header($s, 3, ['Kit', 'Dias ocupados', 'Dias no mês', 'Ocupação', 'Previsto', 'Recebido', 'Diferença']);
+        $this->header($s, 3, ['Imóvel', 'Dias ocupados', 'Dias no mês', 'Ocupação', 'Previsto', 'Recebido (aluguel)', 'Diferença', 'Extras']);
         $row = 4;
         foreach ($data['apartments'] as $a) {
             $s->fromArray([$a['label'], $a['occupied_days'], $data['days_in_month']], null, "A{$row}", true);
             $s->setCellValue("D{$row}", "=IF(C{$row}=0,0,B{$row}/C{$row})");
             $s->setCellValue("E{$row}", $a['expected']);
-            $s->setCellValue("F{$row}", $a['received']);
+            $s->setCellValue("F{$row}", $a['received_rent']);
             $s->setCellValue("G{$row}", "=F{$row}-E{$row}");
+            $s->setCellValue("H{$row}", $a['received_extras']);
             $row++;
         }
         $last = $row - 1;
         $s->setCellValue("A{$row}", 'Total');
-        foreach (['B', 'C', 'E', 'F', 'G'] as $col) {
+        foreach (['B', 'C', 'E', 'F', 'G', 'H'] as $col) {
             $s->setCellValue("{$col}{$row}", "=SUM({$col}4:{$col}{$last})");
         }
         $s->setCellValue("D{$row}", "=IF(C{$row}=0,0,B{$row}/C{$row})");
-        $this->totalRow($s, "A{$row}:G{$row}");
-        $this->formats($s, 4, $row, money: ['E', 'F', 'G'], percent: ['D']);
+        $this->totalRow($s, "A{$row}:H{$row}");
+        $this->formats($s, 4, $row, money: ['E', 'F', 'G', 'H'], percent: ['D']);
 
-        $this->finish($s, "A3:G{$last}");
+        $this->finish($s, "A3:H{$last}");
     }
 
     private function sheetMonthlySummary(Worksheet $s, User $user, Carbon $month): void
@@ -174,7 +177,7 @@ class SpreadsheetExporter
         $to = $month->copy()->endOfMonth();
         $s->setTitle('Locações');
         $this->title($s, 'Locações de '.$from->format('m/Y').' a '.$to->format('m/Y').' (sem bloqueios do Airbnb)', 9);
-        $this->header($s, 3, ['Kit', 'Inquilino', 'Contato', 'Entrada', 'Saída', 'Tipo', 'Origem', 'Valor do período', 'Total recebido']);
+        $this->header($s, 3, ['Imóvel', 'Inquilino', 'Contato', 'Entrada', 'Saída', 'Tipo', 'Origem', 'Valor do período', 'Total recebido']);
 
         $bookings = Booking::query()
             ->whereHas('apartment', fn ($q) => $q->where('user_id', $user->id))
@@ -212,13 +215,13 @@ class SpreadsheetExporter
         $to = $month->copy()->endOfMonth();
         $s->setTitle('Recebimentos');
         $this->title($s, 'Recebimentos de '.$from->format('m/Y').' a '.$to->format('m/Y'), 5);
-        $this->header($s, 3, ['Data', 'Kit', 'Inquilino', 'Referente a', 'Valor']);
+        $this->header($s, 3, ['Data', 'Imóvel', 'Inquilino', 'Referente a', 'Tipo', 'Valor']);
 
         $payments = Payment::query()
-            ->whereHas('booking.apartment', fn ($q) => $q->where('user_id', $user->id))
+            ->whereHas('apartment', fn ($q) => $q->where('user_id', $user->id))
             ->whereDate('paid_at', '>=', $from)
             ->whereDate('paid_at', '<=', $to)
-            ->with('booking.apartment')
+            ->with(['apartment', 'booking'])
             ->orderBy('paid_at')
             ->get();
 
@@ -226,19 +229,89 @@ class SpreadsheetExporter
         foreach ($payments as $p) {
             $s->fromArray([
                 $this->date($p->paid_at),
-                $p->booking->apartment->label(),
-                $p->booking->tenant_name,
+                $p->apartment->label(),
+                $p->booking?->tenant_name,
                 $p->period_label,
+                $p->category === Payment::EXTRAS ? 'Extras' : 'Aluguel',
                 (float) $p->amount,
             ], null, "A{$row}", true);
             $row++;
         }
         $last = max($row - 1, 4);
-        $s->setCellValue("D{$row}", 'Total');
-        $s->setCellValue("E{$row}", "=SUM(E4:E{$last})");
-        $this->totalRow($s, "A{$row}:E{$row}");
-        $this->formats($s, 4, $row, dates: ['A'], money: ['E']);
-        $this->finish($s, "A3:E{$last}");
+        $s->setCellValue("E{$row}", 'Total');
+        $s->setCellValue("F{$row}", "=SUM(F4:F{$last})");
+        $this->totalRow($s, "A{$row}:F{$row}");
+        $this->formats($s, 4, $row, dates: ['A'], money: ['F']);
+        $this->finish($s, "A3:F{$last}");
+    }
+
+    /**
+     * No formato da planilha da Vó: uma linha por imóvel, recebido em cada mês
+     * e total da linha somando só os meses. Com $category = extras, só a parte
+     * de limpeza/água etc.
+     */
+    private function sheetYearGrid(Worksheet $s, User $user, int $year, ?string $category): void
+    {
+        $isExtras = $category === Payment::EXTRAS;
+        $s->setTitle($isExtras ? "Extras {$year}" : "Aluguéis {$year}");
+        $this->title($s, $isExtras
+            ? "Extras recebidos em {$year} (limpeza, água, luz…)"
+            : "Aluguéis {$year} — recebido por mês (aluguel + extras)", 18);
+
+        $months = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+        $this->header($s, 3, ['Imóvel', 'Nº', 'Inquilino', 'Início', 'Vlr contratado', ...$months, 'Total']);
+
+        $start = Carbon::create($year, 1, 1);
+        $end = Carbon::create($year, 12, 31);
+        $apartments = $this->occupancy->sortByCode($user->apartments()->get());
+
+        $sums = Payment::query()
+            ->whereIn('apartment_id', $apartments->pluck('id'))
+            ->whereDate('paid_at', '>=', $start)
+            ->whereDate('paid_at', '<=', $end)
+            ->when($category, fn ($q) => $q->where('category', $category))
+            ->get(['apartment_id', 'amount', 'paid_at'])
+            ->groupBy(fn (Payment $p) => $p->apartment_id.'-'.$p->paid_at->month)
+            ->map(fn ($ps) => round((float) $ps->sum('amount'), 2));
+
+        $row = 4;
+        foreach ($apartments as $apt) {
+            // Inquilino de referência: o último do ano (sem bloqueios do Airbnb).
+            $b = $apt->bookings()
+                ->where('tenant_name', '!=', Booking::BLOCK_NAME)
+                ->whereDate('check_in', '<=', $end)
+                ->where(fn ($q) => $q->whereNull('check_out')->orWhereDate('check_out', '>=', $start))
+                ->orderByDesc('check_in')
+                ->first();
+
+            $s->setCellValue("A{$row}", $apt->property ?? 'Kitnets');
+            $s->setCellValueExplicit("B{$row}", (string) ($apt->code ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $s->setCellValue("C{$row}", $b?->tenant_name ?? ($apt->airbnb_ical_url ? 'Airbnb / diárias' : null));
+            $s->setCellValue("D{$row}", $this->date($b?->check_in));
+            $s->setCellValue("E{$row}", $b && $b->rental_type === 'mensal' && $b->price_per_period !== null
+                ? (float) $b->price_per_period
+                : ($apt->reference_rent !== null ? (float) $apt->reference_rent : null));
+            for ($m = 1; $m <= 12; $m++) {
+                $col = Coordinate::stringFromColumnIndex(5 + $m);
+                $v = $sums->get($apt->id.'-'.$m);
+                if ($v) {
+                    $s->setCellValue("{$col}{$row}", $v);
+                }
+            }
+            $s->setCellValue("R{$row}", "=SUM(F{$row}:Q{$row})");
+            $row++;
+        }
+        $last = $row - 1;
+        $s->setCellValue("A{$row}", 'Total');
+        foreach (range(6, 18) as $c) {
+            $col = Coordinate::stringFromColumnIndex($c);
+            $s->setCellValue("{$col}{$row}", "=SUM({$col}4:{$col}{$last})");
+        }
+        $this->totalRow($s, "A{$row}:R{$row}");
+        $this->formats($s, 4, $row, dates: ['D'], money: ['E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R']);
+        $s->getStyle("R4:R{$row}")->getFont()->setBold(true);
+        $this->finish($s, "A3:R{$last}");
+        $s->freezePane('D4');
     }
 
     // ── helpers ──────────────────────────────────────────────────────────

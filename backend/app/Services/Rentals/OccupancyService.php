@@ -72,10 +72,11 @@ class OccupancyService
 
         return [
             'id' => $apartment->id,
+            'property' => $apartment->property ?? Apartment::KITNETS,
             'code' => $apartment->code,
             'name' => $apartment->name,
             'label' => $apartment->label(),
-            'floor' => $this->floorOf($apartment->code),
+            'floor' => $apartment->isKitnet() ? $this->floorOf($apartment->code) : null,
             'reference_rent' => $apartment->reference_rent !== null ? (float) $apartment->reference_rent : null,
             'is_airbnb' => (bool) $apartment->airbnb_ical_url,
             'status' => $status,
@@ -88,11 +89,10 @@ class OccupancyService
         ];
     }
 
-    public function findByCode(User $user, string $code): ?Apartment
+    /** "Kit 202" da Alexa: por padrão procura no prédio das kitnets. */
+    public function findByCode(User $user, string $code, string $property = Apartment::KITNETS): ?Apartment
     {
-        $code = trim($code);
-
-        return $user->apartments()->where('code', $code)->first();
+        return $user->apartments()->where('property', $property)->where('code', trim($code))->first();
     }
 
     public function covers(Booking $booking, Carbon $date): bool
@@ -110,7 +110,9 @@ class OccupancyService
      */
     public function sortByCode(Collection $apartments): Collection
     {
+        // Kitnets primeiro; depois os outros imóveis em ordem alfabética.
         return $apartments->sortBy(fn (Apartment $a) => [
+            $a->isKitnet() ? '0' : '1'.mb_strtolower((string) $a->property),
             $a->code === null ? 1 : 0,
             str_pad((string) $a->code, 6, '0', STR_PAD_LEFT),
             mb_strtolower($a->name),

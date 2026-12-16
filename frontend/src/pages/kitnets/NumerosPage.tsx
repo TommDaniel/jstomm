@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { api } from '@/lib/api'
-import { amount, apiError, capitalize, currentMonth, money, monthName, pct, shiftMonth, useFinance } from '@/lib/kitnets'
+import { amount, apiError, capitalize, currentMonth, KITNETS, money, monthName, pct, shiftMonth, unitShort, useFinance } from '@/lib/kitnets'
 import MonthlyChart from './MonthlyChart'
 
 const cls = (v: number) => (v < 0 ? 'num neg' : 'num')
@@ -55,12 +55,20 @@ export default function NumerosPage() {
                   <td className="num">{money(t.expected)}</td>
                 </tr>
                 <tr>
-                  <td>Recebido<br /><span className="kn-muted kn-small">pagamentos lançados no mês</span></td>
-                  <td className="num">{money(t.received)}</td>
+                  <td>Aluguel recebido<br /><span className="kn-muted kn-small">pagamentos lançados no mês</span></td>
+                  <td className="num">{money(t.received_rent)}</td>
                 </tr>
                 <tr className="is-total">
-                  <td>Diferença</td>
+                  <td>Diferença<br /><span className="kn-muted kn-small">aluguel recebido menos previsto</span></td>
                   <td className={cls(t.balance)}>{money(t.balance)}</td>
+                </tr>
+                <tr>
+                  <td>Extras<br /><span className="kn-muted kn-small">limpeza, água, luz…</span></td>
+                  <td className="num">{money(t.received_extras)}</td>
+                </tr>
+                <tr>
+                  <td>Total que entrou</td>
+                  <td className="num">{money(t.received)}</td>
                 </tr>
                 <tr>
                   <td>Ocupação<br /><span className="kn-muted kn-small">{t.occupied_days} de {t.available_days} diárias</span></td>
@@ -83,28 +91,33 @@ export default function NumerosPage() {
             {downloadError && <p className="kn-error" role="alert">{downloadError}</p>}
           </div>
 
-          <h2 className="kn-h2">Por kit</h2>
+          <h2 className="kn-h2">Por imóvel</h2>
           <p className="kn-muted kn-small" style={{ marginTop: -6 }}>Valores em reais.</p>
           <div className="kn-ledger-wrap">
             <table className="kn-ledger">
               <thead>
                 <tr>
-                  <th>Kit</th>
+                  <th>Imóvel</th>
                   <th className="num">Ocup.</th>
                   <th className="num">Previsto</th>
-                  <th className="num">Recebido</th>
+                  <th className="num">Aluguel</th>
                   <th className="num">Diferença</th>
                 </tr>
               </thead>
               <tbody>
-                {data.apartments.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.code ?? a.label}</td>
-                    <td className="num">{pct(a.occupancy_rate)}</td>
-                    <td className="num">{amount(a.expected)}</td>
-                    <td className="num">{amount(a.received)}</td>
-                    <td className={cls(a.balance)}>{amount(a.balance)}</td>
-                  </tr>
+                {data.apartments.map((a, i) => (
+                  <Fragment key={a.id}>
+                    {a.property !== KITNETS && a.property !== data.apartments[i - 1]?.property && (
+                      <tr className="kn-group"><td colSpan={5}>{a.property}</td></tr>
+                    )}
+                    <tr>
+                      <td>{a.property === KITNETS ? unitShort(a) : (a.code ?? a.label)}</td>
+                      <td className="num">{pct(a.occupancy_rate)}</td>
+                      <td className="num">{amount(a.expected)}</td>
+                      <td className="num">{amount(a.received_rent)}</td>
+                      <td className={cls(a.balance)}>{amount(a.balance)}</td>
+                    </tr>
+                  </Fragment>
                 ))}
               </tbody>
               <tfoot>
@@ -112,7 +125,7 @@ export default function NumerosPage() {
                   <td>Total</td>
                   <td className="num">{pct(t.occupancy_rate)}</td>
                   <td className="num">{amount(t.expected)}</td>
-                  <td className="num">{amount(t.received)}</td>
+                  <td className="num">{amount(t.received_rent)}</td>
                   <td className={cls(t.balance)}>{amount(t.balance)}</td>
                 </tr>
               </tfoot>
