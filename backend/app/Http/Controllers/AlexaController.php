@@ -60,7 +60,18 @@ class AlexaController extends Controller
             return response()->json($this->speak('Ainda não há kitnets cadastradas.'));
         }
 
-        return response()->json($skill->handle($envelope, $owner));
+        $reply = $skill->handle($envelope, $owner);
+        // Diagnóstico sem dados pessoais: tipo do pedido, intenção e o que foi respondido.
+        Log::warning('alexa', [
+            'type' => data_get($envelope, 'request.type'),
+            'intent' => data_get($envelope, 'request.intent.name'),
+            'dialog' => data_get($envelope, 'request.dialogState'),
+            'reason' => data_get($envelope, 'request.reason'),
+            'error' => data_get($envelope, 'request.error.message'),
+            'said' => data_get($reply, 'response.outputSpeech.text'),
+        ]);
+
+        return response()->json($reply);
     }
 
     private function owner(): ?User
