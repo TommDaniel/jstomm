@@ -13,6 +13,7 @@ class Booking extends Model
 
     protected $fillable = [
         'apartment_id',
+        'listing_apartment_id',
         'tenant_name',
         'tenant_contact',
         'check_in',
@@ -30,9 +31,22 @@ class Booking extends Model
         'price_per_period' => 'decimal:2',
     ];
 
+    public const BLOCK_NAME = 'Bloqueado (calendário)';
+
+    public function isBlock(): bool
+    {
+        return $this->tenant_name === self::BLOCK_NAME;
+    }
+
     public function apartment(): BelongsTo
     {
         return $this->belongsTo(Apartment::class);
+    }
+
+    /** Anúncio do Airbnb de origem, quando o hóspede foi colocado em outro kit. */
+    public function listing(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class, 'listing_apartment_id');
     }
 
     public function payments(): HasMany

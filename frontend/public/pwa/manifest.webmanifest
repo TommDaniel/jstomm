@@ -1,0 +1,18 @@
+{
+  "id": "/kitnets",
+  "name": "Kitnets da Vó",
+  "short_name": "Kitnets",
+  "description": "Quais kits estão vagos ou ocupados, lançamentos e números do mês.",
+  "lang": "pt-BR",
+  "start_url": "/kitnets",
+  "scope": "/kitnets",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F6F2",
+  "theme_color": "#1B2A24",
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

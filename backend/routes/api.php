@@ -7,9 +7,11 @@ use App\Http\Controllers\TripController;
 use App\Http\Controllers\AlbumController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\RadioController;
+use App\Http\Controllers\AlexaController;
 use App\Http\Controllers\ApartmentController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\RentalPanelController;
 
 /*
 |--------------------------------------------------------------------------
@@ -24,6 +26,7 @@ Route::get('/trips/{trip}/points', [TripController::class, 'points']);
 
 // Authentication
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/alexa', AlexaController::class)->middleware('throttle:60,1');
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -50,4 +53,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('bookings', BookingController::class)->only(['show', 'update', 'destroy']);
     Route::post('/bookings/{booking}/payments', [PaymentController::class, 'store']);
     Route::delete('/payments/{payment}', [PaymentController::class, 'destroy']);
+
+    // Painel simples da Vó (kitnets)
+    Route::get('/kitnets/hoje', [RentalPanelController::class, 'today']);
+    Route::get('/kitnets/numeros', [RentalPanelController::class, 'finance']);
+    Route::get('/kitnets/planilha', [RentalPanelController::class, 'export']);
+    Route::post('/kitnets/{apartment}/alugar', [RentalPanelController::class, 'rent']);
+    Route::post('/kitnets/{apartment}/vagar', [RentalPanelController::class, 'vacate']);
+    Route::post('/kitnets/{apartment}/receber', [RentalPanelController::class, 'receive']);
+    Route::get('/kitnets/reservas/{booking}/kits-livres', [RentalPanelController::class, 'freeKits']);
+    Route::post('/kitnets/reservas/{booking}/trocar-kit', [RentalPanelController::class, 'move']);
 });

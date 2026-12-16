@@ -1,0 +1,574 @@
+/*
+ * Painel das kitnets — feito para leitura fácil (Vó, ~70 anos, contadora).
+ * Fonte Atkinson Hyperlegible, texto base 19px, contraste AA+ em tudo,
+ * alvos de toque >= 56px, situação sempre escrita (nunca só cor).
+ */
+.kn {
+  --paper: #f3f6f2;
+  --sheet: #ffffff;
+  --ink: #1b2a24;
+  --ink-2: #4a5a52;
+  --rule: #cfd8d2;
+  --vago: #1e7a46;
+  --vago-bg: #e4f2e8;
+  --red: #a3261b;
+  --brass: #9a7b2f;
+  --focus: #1757ac;
+  --series-received: #257de0;
+  --series-expected: #f47230;
+
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Atkinson Hyperlegible', 'Verdana', system-ui, sans-serif;
+  font-size: 19px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.kn *:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.kn-main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 18px 32px;
+}
+
+.kn h1,
+.kn h2,
+.kn h3 {
+  font-family: inherit;
+}
+
+.kn-h1 {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  margin: 0;
+}
+
+.kn-h2 {
+  font-size: 23px;
+  line-height: 1.25;
+  font-weight: 700;
+  margin: 32px 0 12px;
+}
+
+.kn-muted {
+  color: var(--ink-2);
+}
+
+.kn-small {
+  font-size: 16px;
+}
+
+/* ── topo ─────────────────────────────────────────────────────────────── */
+
+.kn-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.kn-brand {
+  color: var(--brass);
+  font-weight: 700;
+  font-size: 17px;
+}
+
+/* ── placar em frase ──────────────────────────────────────────────────── */
+
+.kn-tally {
+  font-size: 26px;
+  line-height: 1.3;
+  margin: 4px 0 0;
+}
+
+.kn-tally strong {
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.kn-tally .is-vago {
+  color: var(--vago);
+}
+
+/* ── quadro de chaves (um andar por linha, de cima para baixo) ────────── */
+
+.kn-board {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.kn-floor-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-2);
+  margin: 0 0 6px;
+}
+
+.kn-floor {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 620px) {
+  .kn-floor {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.kn-door {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 112px;
+  padding: 10px 12px 12px;
+  border-radius: 10px 10px 4px 4px;
+  text-decoration: none;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+  transition: transform 120ms ease;
+}
+
+.kn-door:active {
+  transform: scale(0.97);
+}
+
+.kn-door-number {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kn-door-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kn-door-state {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.kn-door-detail {
+  font-size: 15px;
+  line-height: 1.25;
+  opacity: 0.92;
+}
+
+.kn-door.is-vago {
+  background: var(--sheet);
+  color: var(--vago);
+  border-color: var(--vago);
+}
+
+.kn-door.is-vago .kn-door-detail {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+.kn-door.is-bloqueado {
+  background: repeating-linear-gradient(135deg, #e9ecea 0 8px, #dde2df 8px 16px);
+  color: var(--ink);
+  border-color: #8c9a93;
+}
+
+/* ── folha (cartão) ───────────────────────────────────────────────────── */
+
+.kn-sheet {
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+/* ── botões ───────────────────────────────────────────────────────────── */
+
+.kn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 22px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+  width: 100%;
+}
+
+.kn-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kn-btn.is-secondary {
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.kn-btn.is-vago {
+  background: var(--vago);
+  border-color: var(--vago);
+}
+
+.kn-btn.is-danger {
+  background: var(--sheet);
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.kn-actions {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* ── formulário ───────────────────────────────────────────────────────── */
+
+.kn-field {
+  display: block;
+  margin-top: 18px;
+}
+
+.kn-label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.kn-hint {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-2);
+  margin-top: 4px;
+}
+
+.kn-input {
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 22px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: 2px solid #7d8b84;
+  border-radius: 10px;
+}
+
+.kn-input:focus {
+  border-color: var(--focus);
+}
+
+.kn-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.kn-choice button,
+.kn-segment button {
+  min-height: 60px;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 2px solid #7d8b84;
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.kn-choice button[aria-pressed='true'],
+.kn-segment button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.kn-choice button.is-ocupado:not([aria-pressed='true']) {
+  color: var(--ink-2);
+  border-style: dashed;
+}
+
+.kn-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.kn-segment button {
+  font-size: 18px;
+}
+
+.kn-summary {
+  margin-top: 24px;
+  padding: 16px 18px;
+  border-left: 6px solid var(--ink);
+  background: var(--sheet);
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.kn-error {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 2px solid var(--red);
+  border-radius: 10px;
+  color: var(--red);
+  background: #fbeeee;
+  font-weight: 700;
+}
+
+.kn-ok {
+  margin-top: 16px;
+  padding: 18px;
+  border: 2px solid var(--vago);
+  border-radius: 10px;
+  background: var(--vago-bg);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ── números (livro-razão) ────────────────────────────────────────────── */
+
+.kn-monthbar {
+  display: grid;
+  grid-template-columns: 60px 1fr 60px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.kn-monthbar button {
+  min-height: 60px;
+  font: inherit;
+  font-size: 26px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 2px solid #7d8b84;
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.kn-monthbar button:disabled {
+  opacity: 0.35;
+}
+
+.kn-monthbar h1 {
+  text-align: center;
+  font-size: 26px;
+  margin: 0;
+}
+
+.kn-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--sheet);
+}
+
+.kn-ledger {
+  font-size: 17px;
+}
+
+@media (max-width: 430px) {
+  .kn-ledger {
+    font-size: 15.5px;
+  }
+
+  .kn-ledger th,
+  .kn-ledger td {
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+  }
+
+  .kn-ledger th:first-child,
+  .kn-ledger td:first-child {
+    padding-left: 10px !important;
+  }
+
+  .kn-ledger th:last-child,
+  .kn-ledger td:last-child {
+    padding-right: 10px !important;
+  }
+}
+
+.kn-ledger th,
+.kn-ledger td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+}
+
+.kn-ledger th {
+  font-size: 16px;
+  color: var(--ink-2);
+  border-bottom: 2px solid var(--ink);
+}
+
+.kn-ledger .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.kn-ledger .neg {
+  color: var(--red);
+}
+
+.kn-ledger tfoot td {
+  font-weight: 700;
+  border-top: 3px double var(--ink);
+  border-bottom: none;
+}
+
+.kn-ledger-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.kn-headline {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 21px;
+}
+
+.kn-headline td {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.kn-headline td.num {
+  text-align: right;
+  font-weight: 700;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+.kn-headline tr.is-total td {
+  border-top: 3px double var(--ink);
+  border-bottom: none;
+}
+
+.kn-headline .neg {
+  color: var(--red);
+}
+
+/* ── gráfico ──────────────────────────────────────────────────────────── */
+
+.kn-legend {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.kn-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  background: var(--swatch);
+}
+
+.kn-chart {
+  position: relative;
+}
+
+.kn-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kn-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+/* ── barra de baixo ───────────────────────────────────────────────────── */
+
+.kn-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--sheet);
+  border-top: 2px solid var(--ink);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 10;
+}
+
+.kn-nav ul {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.kn-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 76px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+.kn-nav a svg {
+  width: 28px;
+  height: 28px;
+}
+
+.kn-nav a[aria-current='page'] {
+  color: var(--ink);
+  box-shadow: inset 0 5px 0 var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-door {
+    transition: none;
+  }
+}

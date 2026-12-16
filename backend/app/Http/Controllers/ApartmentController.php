@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Apartment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ApartmentController extends Controller
 {
@@ -38,6 +39,8 @@ class ApartmentController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'code' => ['nullable', 'string', 'max:20', Rule::unique('apartments', 'code')->where('user_id', $request->user()->id)],
+            'reference_rent' => 'nullable|numeric|min:0',
             'address' => 'nullable|string|max:500',
             'airbnb_ical_url' => 'nullable|url|max:500',
             'notes' => 'nullable|string',
@@ -54,6 +57,8 @@ class ApartmentController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
+            'code' => ['nullable', 'string', 'max:20', Rule::unique('apartments', 'code')->where('user_id', $request->user()->id)->ignore($apartment->id)],
+            'reference_rent' => 'nullable|numeric|min:0',
             'address' => 'nullable|string|max:500',
             'airbnb_ical_url' => 'nullable|url|max:500',
             'notes' => 'nullable|string',

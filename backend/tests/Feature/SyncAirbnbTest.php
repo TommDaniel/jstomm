@@ -92,4 +92,44 @@ ICS;
 
         $this->assertSame(0, app(AirbnbIcalSync::class)->sync($apt));
     }
+
+    public function test_sync_keeps_booking_in_the_kit_it_was_moved_to(): void
+    {
+        Http::fake(['https://example.com/ical.ics' => Http::response($this->sampleIcal, 200)]);
+        $user = User::factory()->create();
+        $listing = Apartment::factory()->create(['user_id' => $user->id, 'airbnb_ical_url' => 'https://example.com/ical.ics']);
+        $other = Apartment::factory()->create(['user_id' => $user->id]);
+
+        app(AirbnbIcalSync::class)->sync($listing);
+        $reservation = $listing->bookings()->where('external_uid', 'airbnb-booking-abc123@airbnb.com')->first();
+        $reservation->update(['apartment_id' => $other->id]);
+
+        app(AirbnbIcalSync::class)->sync($listing);
+
+        $this->assertSame(1, $listing->bookings()->count());
+        $this->assertSame(1, $other->bookings()->count());
+        $this->assertSame($listing->id, $other->bookings()->first()->listing_apartment_id);
+    }
+
+    public function test_sync_removes_future_reservations_cancelled_on_airbnb(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-05-01');
+        Http::fake(['https://example.com/ical.ics' => Http::sequence()
+            ->push($this->sampleIcal, 200)
+            ->push($this->onlyBlock(), 200)]);
+        $user = User::factory()->create();
+        $apt = Apartment::factory()->create(['user_id' => $user->id, 'airbnb_ical_url' => 'https://example.com/ical.ics']);
+
+        app(AirbnbIcalSync::class)->sync($apt);
+        $this->assertSame(2, $apt->bookings()->count());
+
+        app(AirbnbIcalSync::class)->sync($apt);
+        $this->assertSame(['airbnb-block-def456@airbnb.com'], $apt->bookings()->pluck('external_uid')->all());
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
+    private function onlyBlock(): string
+    {
+        return preg_replace('/BEGIN:VEVENT\R(?:(?!END:VEVENT).)*abc123(?:(?!END:VEVENT).)*END:VEVENT\R/s', '', $this->sampleIcal);
+    }
 }

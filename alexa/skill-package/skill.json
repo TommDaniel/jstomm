@@ -1,0 +1,47 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "pt-BR": {
+          "name": "Sistema",
+          "summary": "Controle de kitnets da Vó Jacinta.",
+          "description": "Consulta quais kitnets estão vagas ou ocupadas e lança aluguéis e pagamentos no painel jstomm.com.",
+          "examplePhrases": [
+            "Alexa, abre o sistema",
+            "Alexa, pergunta pro sistema quais kits estão vagos",
+            "Alexa, fala pro sistema que aluguei o kit duzentos e dois até vinte de janeiro por novecentos reais"
+          ],
+          "keywords": [
+            "kitnet",
+            "aluguel"
+          ]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": [
+        "BR"
+      ],
+      "testingInstructions": "Uso privado.",
+      "category": "BUSINESS_AND_FINANCE"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "https://jstomm.com/api/alexa",
+          "sslCertificateType": "Trusted"
+        }
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "pt-BR": {}
+      }
+    },
+    "manifestVersion": "1.0"
+  }
+}

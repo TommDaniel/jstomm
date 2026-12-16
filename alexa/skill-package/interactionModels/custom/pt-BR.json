@@ -1,0 +1,402 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "sistema",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": [
+            "o que eu posso falar",
+            "como funciona",
+            "me ajuda"
+          ]
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "KitsVagosIntent",
+          "slots": [],
+          "samples": [
+            "quais kits estão vagos",
+            "quais kits estão livres",
+            "quais estão vagos",
+            "quais estão livres",
+            "quais kitnets estão vagas",
+            "quais kitnets estão livres",
+            "tem kit vago",
+            "tem algum kit vago",
+            "tem kit livre",
+            "kits vagos",
+            "kits livres",
+            "o que está vago",
+            "o que está livre",
+            "quais os vagos"
+          ]
+        },
+        {
+          "name": "KitsOcupadosIntent",
+          "slots": [],
+          "samples": [
+            "quais kits estão ocupados",
+            "quais kits estão alugados",
+            "quais estão ocupados",
+            "quais estão alugados",
+            "quais kitnets estão ocupadas",
+            "quais kitnets estão alugadas",
+            "kits ocupados",
+            "kits alugados",
+            "o que está alugado",
+            "o que está ocupado",
+            "quais os ocupados"
+          ]
+        },
+        {
+          "name": "ResumoIntent",
+          "slots": [],
+          "samples": [
+            "como estão os kits",
+            "como estão as kitnets",
+            "me dá um resumo",
+            "resumo",
+            "resumo do dia",
+            "como está tudo",
+            "quem sai essa semana",
+            "quem sai esta semana",
+            "quantos kits estão ocupados",
+            "quantos kits estão vagos"
+          ]
+        },
+        {
+          "name": "SituacaoKitIntent",
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "como está o kit {kit}",
+            "como está o {kit}",
+            "o kit {kit} está alugado",
+            "o kit {kit} está vago",
+            "o kit {kit} está ocupado",
+            "o {kit} está alugado",
+            "o {kit} está vago",
+            "situação do kit {kit}",
+            "até quando está alugado o kit {kit}",
+            "quem está no kit {kit}"
+          ]
+        },
+        {
+          "name": "AlugarKitIntent",
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{kit}",
+                "kit {kit}",
+                "o kit {kit}",
+                "o {kit}",
+                "é o {kit}",
+                "é o kit {kit}"
+              ]
+            },
+            {
+              "name": "dataFim",
+              "type": "AMAZON.DATE",
+              "samples": [
+                "até {dataFim}",
+                "até dia {dataFim}",
+                "{dataFim}",
+                "dia {dataFim}",
+                "vai até {dataFim}"
+              ]
+            },
+            {
+              "name": "valor",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{valor}",
+                "{valor} reais",
+                "por {valor}",
+                "por {valor} reais",
+                "é {valor} reais"
+              ]
+            },
+            {
+              "name": "nome",
+              "type": "AMAZON.FirstName"
+            }
+          ],
+          "samples": [
+            "aluguei o kit {kit} até {dataFim} por {valor} reais",
+            "aluguei o kit {kit} até dia {dataFim} por {valor} reais",
+            "aluguei o kit {kit} até {dataFim} por {valor}",
+            "loquei o kit {kit} até {dataFim} por {valor} reais",
+            "loquei o kit {kit} até dia {dataFim} por {valor} reais",
+            "loquei o {kit} até {dataFim} por {valor} reais",
+            "aluguei o {kit} até {dataFim} por {valor} reais",
+            "aluguei o kit {kit} para {nome} até {dataFim} por {valor} reais",
+            "loquei o kit {kit} para {nome} até {dataFim} por {valor} reais",
+            "aluguei o kit {kit} por {valor} reais até {dataFim}",
+            "lança o kit {kit} alugado até {dataFim} por {valor} reais",
+            "o kit {kit} foi alugado até {dataFim} por {valor} reais",
+            "aluguei o kit {kit} até {dataFim}",
+            "aluguei o kit {kit}",
+            "loquei o kit {kit}",
+            "aluguei o {kit}",
+            "loquei o {kit}",
+            "aluguei um kit",
+            "loquei um kit",
+            "lançar aluguel",
+            "lançar locação",
+            "novo aluguel"
+          ]
+        },
+        {
+          "name": "VagarKitIntent",
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{kit}",
+                "kit {kit}",
+                "o kit {kit}",
+                "o {kit}",
+                "é o {kit}",
+                "é o kit {kit}"
+              ]
+            }
+          ],
+          "samples": [
+            "o kit {kit} vagou",
+            "o {kit} vagou",
+            "o kit {kit} desocupou",
+            "o kit {kit} ficou vago",
+            "o kit {kit} ficou livre",
+            "o inquilino do kit {kit} saiu",
+            "saiu o inquilino do kit {kit}",
+            "libera o kit {kit}",
+            "marca o kit {kit} como vago",
+            "desocuparam o kit {kit}",
+            "um kit vagou",
+            "vagou um kit"
+          ]
+        },
+        {
+          "name": "ReceberIntent",
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{kit}",
+                "kit {kit}",
+                "o kit {kit}",
+                "o {kit}",
+                "é o {kit}",
+                "é o kit {kit}"
+              ]
+            },
+            {
+              "name": "valor",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{valor}",
+                "{valor} reais"
+              ]
+            }
+          ],
+          "samples": [
+            "recebi {valor} reais do kit {kit}",
+            "recebi {valor} do kit {kit}",
+            "recebi {valor} reais do {kit}",
+            "o kit {kit} pagou {valor} reais",
+            "o kit {kit} pagou {valor}",
+            "o {kit} pagou {valor} reais",
+            "recebi o aluguel do kit {kit}",
+            "o kit {kit} pagou",
+            "registra pagamento do kit {kit}",
+            "lança pagamento de {valor} reais do kit {kit}",
+            "recebi um pagamento"
+          ]
+        },
+        {
+          "name": "TrocarKitIntent",
+          "slots": [
+            {
+              "name": "origem",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{origem}",
+                "kit {origem}",
+                "o kit {origem}",
+                "o {origem}",
+                "para o {origem}",
+                "para o kit {origem}",
+                "pro {origem}",
+                "pro kit {origem}"
+              ]
+            },
+            {
+              "name": "destino",
+              "type": "AMAZON.NUMBER",
+              "samples": [
+                "{destino}",
+                "kit {destino}",
+                "o kit {destino}",
+                "o {destino}",
+                "para o {destino}",
+                "para o kit {destino}",
+                "pro {destino}",
+                "pro kit {destino}"
+              ]
+            }
+          ],
+          "samples": [
+            "troca o kit {origem} para o kit {destino}",
+            "troca o kit {origem} para o {destino}",
+            "troca o {origem} para o {destino}",
+            "troca o {origem} pelo {destino}",
+            "troca o kit {origem} pelo kit {destino}",
+            "muda o kit {origem} para o kit {destino}",
+            "muda o {origem} para o {destino}",
+            "passa a reserva do kit {origem} para o kit {destino}",
+            "passa a reserva do {origem} para o {destino}",
+            "o hóspede do kit {origem} foi para o kit {destino}",
+            "o hóspede do {origem} ficou no {destino}",
+            "o hóspede do airbnb do kit {origem} está no kit {destino}",
+            "o airbnb do {origem} foi para o {destino}",
+            "coloca o hóspede do {origem} no {destino}",
+            "coloquei o hóspede do kit {origem} no kit {destino}",
+            "troca de kit",
+            "trocar de kit",
+            "mudar de kit"
+          ]
+        }
+      ],
+      "types": []
+    },
+    "dialog": {
+      "intents": [
+        {
+          "name": "AlugarKitIntent",
+          "delegationStrategy": "SKILL_RESPONSE",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "dataFim",
+              "type": "AMAZON.DATE",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "valor",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "nome",
+              "type": "AMAZON.FirstName",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "VagarKitIntent",
+          "delegationStrategy": "SKILL_RESPONSE",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "ReceberIntent",
+          "delegationStrategy": "SKILL_RESPONSE",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "kit",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "valor",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        },
+        {
+          "name": "TrocarKitIntent",
+          "delegationStrategy": "SKILL_RESPONSE",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "origem",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            },
+            {
+              "name": "destino",
+              "type": "AMAZON.NUMBER",
+              "confirmationRequired": false,
+              "elicitationRequired": false,
+              "prompts": {}
+            }
+          ]
+        }
+      ],
+      "delegationStrategy": "SKILL_RESPONSE"
+    },
+    "prompts": []
+  }
+}

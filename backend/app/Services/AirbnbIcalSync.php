@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Apartment;
+use App\Models\Booking;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Sabre\VObject\Reader;
@@ -45,11 +47,13 @@ class AirbnbIcalSync
         }
 
         $imported = 0;
+        $seen = [];
         foreach ($calendar->VEVENT ?? [] as $event) {
             $uid = (string) $event->UID;
             if (! $uid) {
                 continue;
             }
+            $seen[] = $uid;
 
             $checkIn = $event->DTSTART->getDateTime()->format('Y-m-d');
             // iCal DTEND is exclusive; Airbnb marks the day AFTER checkout as DTEND.
@@ -62,22 +66,60 @@ class AirbnbIcalSync
 
             [$tenantName, $tenantContact, $notes] = $this->classify($summary, $description);
 
-            $apartment->bookings()->updateOrCreate(
-                ['external_uid' => $uid],
-                [
-                    'tenant_name' => $tenantName,
-                    'tenant_contact' => $tenantContact,
-                    'check_in' => $checkIn,
-                    'check_out' => $checkOut,
-                    'rental_type' => 'diaria',
-                    'platform' => 'airbnb',
-                    'notes' => $notes,
-                ],
-            );
+            $data = [
+                'tenant_name' => $tenantName,
+                'tenant_contact' => $tenantContact,
+                'check_in' => $checkIn,
+                'check_out' => $checkOut,
+                'rental_type' => 'diaria',
+                'platform' => 'airbnb',
+                'notes' => $notes,
+                'listing_apartment_id' => $apartment->id,
+            ];
+
+            // A reserva pode ter sido trocada de kit: procura pelo UID entre os
+            // kits da mesma dona e mantém o kit escolhido.
+            $existing = Booking::query()
+                ->where('external_uid', $uid)
+                ->whereHas('apartment', fn ($q) => $q->where('user_id', $apartment->user_id))
+                ->first();
+
+            if ($existing) {
+                $existing->update($data);
+            } else {
+                $apartment->bookings()->create($data + ['external_uid' => $uid]);
+            }
             $imported++;
         }
 
+        $this->removeCancelled($apartment, $seen);
+
         return $imported;
+    }
+
+    /**
+     * Reservas atuais ou futuras deste anúncio que sumiram do calendário foram
+     * canceladas no Airbnb: apaga, senão o kit aparece ocupado à toa.
+     * Só roda com calendário lido com sucesso (um erro de download retorna antes).
+     *
+     * @param  string[]  $seen
+     */
+    private function removeCancelled(Apartment $apartment, array $seen): void
+    {
+        $gone = Booking::query()
+            ->where('platform', 'airbnb')
+            ->whereNotNull('external_uid')
+            ->where(fn ($q) => $q->where('listing_apartment_id', $apartment->id)
+                ->orWhere(fn ($q) => $q->whereNull('listing_apartment_id')->where('apartment_id', $apartment->id)))
+            ->whereNotIn('external_uid', $seen ?: [''])
+            ->where(fn ($q) => $q->whereNull('check_out')->orWhereDate('check_out', '>=', Carbon::today()))
+            ->doesntHave('payments')
+            ->get();
+
+        foreach ($gone as $booking) {
+            Log::info('Airbnb: reserva cancelada removida', ['booking_id' => $booking->id, 'uid' => $booking->external_uid]);
+            $booking->delete();
+        }
     }
 
     /**

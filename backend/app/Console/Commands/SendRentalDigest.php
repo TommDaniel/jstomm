@@ -4,6 +4,10 @@ namespace App\Console\Commands;
 
 use App\Mail\DailyRentalDigest;
 use App\Models\Booking;
+use App\Models\User;
+use App\Services\Rentals\FinanceService;
+use App\Services\Rentals\OccupancyService;
+use App\Services\Rentals\SpreadsheetExporter;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -14,7 +18,7 @@ class SendRentalDigest extends Command
 
     protected $description = 'Envia o resumo diário de locações para o email configurado.';
 
-    public function handle(): int
+    public function handle(OccupancyService $occupancy, FinanceService $finance, SpreadsheetExporter $exporter): int
     {
         $to = config('services.rentals.digest_email') ?: env('RENTALS_DIGEST_EMAIL');
         if (! $to) {
@@ -32,7 +36,7 @@ class SendRentalDigest extends Command
             ->get()
             ->map(fn ($b) => [
                 'tenant_name' => $b->tenant_name,
-                'apartment' => $b->apartment->name,
+                'apartment' => $b->apartment->label(),
             ])
             ->all();
 
@@ -41,7 +45,7 @@ class SendRentalDigest extends Command
             ->get()
             ->map(fn ($b) => [
                 'tenant_name' => $b->tenant_name,
-                'apartment' => $b->apartment->name,
+                'apartment' => $b->apartment->label(),
             ])
             ->all();
 
@@ -52,7 +56,7 @@ class SendRentalDigest extends Command
             ->get()
             ->map(fn ($b) => [
                 'tenant_name' => $b->tenant_name,
-                'apartment' => $b->apartment->name,
+                'apartment' => $b->apartment->label(),
                 'check_in' => $b->check_in->format('d/m'),
             ])
             ->all();
@@ -73,21 +77,60 @@ class SendRentalDigest extends Command
             })
             ->map(fn ($b) => [
                 'tenant_name' => $b->tenant_name,
-                'apartment' => $b->apartment->name,
+                'apartment' => $b->apartment->label(),
                 'last_paid' => $b->payments->first()?->paid_at->format('d/m/Y'),
             ])
             ->values()
             ->all();
+
+        $owner = $this->owner();
+        $kits = $owner ? $occupancy->snapshot($owner, $today) : collect();
+        $ocupados = $kits->where('status', OccupancyService::OCUPADO)->values();
+        $vagos = $kits->where('status', OccupancyService::VAGO)->values();
+        $bloqueados = $kits->where('status', OccupancyService::BLOQUEADO)->values();
+        $leavingSoon = $ocupados
+            ->filter(fn ($k) => $k['until'] && Carbon::parse($k['until'])->lte($nextWeek))
+            ->sortBy('until')
+            ->values()
+            ->all();
+
+        $month = $owner ? $finance->month($owner, $today->copy()->startOfMonth()) : null;
+
+        $attachment = null;
+        if ($owner) {
+            $attachment = tempnam(sys_get_temp_dir(), 'kitnets').'.xlsx';
+            $exporter->save($exporter->build($owner, $today->copy()->startOfMonth()), $attachment);
+        }
 
         Mail::to($to)->send(new DailyRentalDigest([
             'checkInsToday' => $checkInsToday,
             'checkOutsToday' => $checkOutsToday,
             'upcomingCheckIns' => $upcomingCheckIns,
             'overduePayments' => $overduePayments,
-        ]));
+            'ocupados' => $ocupados->all(),
+            'vagos' => $vagos->all(),
+            'bloqueados' => $bloqueados->all(),
+            'leavingSoon' => $leavingSoon,
+            'month' => $month,
+            'panelUrl' => rtrim((string) config('app.url'), '/').'/kitnets',
+        ], $attachment));
+
+        if ($attachment) {
+            @unlink($attachment);
+        }
 
         $this->info("Digest enviado para {$to}.");
 
         return self::SUCCESS;
+    }
+
+    private function owner(): ?User
+    {
+        $email = config('services.alexa.owner_email');
+        if ($email) {
+            return User::where('email', $email)->first();
+        }
+
+        return User::whereHas('apartments')->orderBy('id')->first();
     }
 }
